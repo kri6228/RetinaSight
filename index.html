@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RetinaSight Project Proposal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        warmbg: '#FAFAF9',
+                        warmtext: '#292524',
+                        accent: '#0D9488',
+                        accentlight: '#CCFBF1',
+                        bordercolor: '#E7E5E4',
+                        surface: '#FFFFFF'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #FAFAF9;
+            color: #292524;
+            font-family: 'Inter', system-ui, sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 30vh;
+            max-height: 350px;
+            min-height: 250px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 40vh;
+                max-height: 400px;
+            }
+        }
+        .timeline-chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 40vh;
+            max-height: 400px;
+        }
+        .page-section {
+            display: none;
+            animation: fadeIn 0.4s ease-in-out forwards;
+        }
+        .page-section.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .nav-item.active {
+            background-color: #CCFBF1;
+            color: #0D9488;
+            border-right: 4px solid #0D9488;
+            font-weight: 600;
+        }
+        .arch-step:hover .arch-icon {
+            background-color: #0D9488;
+            color: #FFFFFF;
+            transform: scale(1.1);
+        }
+        .arch-icon {
+            transition: all 0.3s ease;
+        }
+    </style>
+</head>
+<body class="flex flex-col md:flex-row min-h-screen">
+
+    <!-- Chosen Palette: Warm Neutrals with Teal Accent (bg-warmbg, text-warmtext, accent-teal) for a clinical, trustworthy, yet approachable feel. -->
+    <!-- Application Structure Plan: The SPA uses a sidebar navigation for a dashboard-like experience, structuring the proposal into logical, digestible sections: Overview, Challenges, Architecture, Stack, and Roadmap. This allows the user to explore the technical depth at their own pace rather than scrolling a long document. -->
+    <!-- Visualization & Content Choices: 1. Imbalance Chart (Chart.js Bar) -> Visualizes the severe data skew problem. 2. Architecture Flow (HTML/CSS Flex) -> Interactive step-by-step breakdown without using SVG. 3. Gantt Chart (Chart.js Floating Bar) -> Visualizes the 14-week timeline. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <nav class="w-full md:w-64 bg-surface border-b md:border-r border-bordercolor flex-shrink-0 md:h-screen md:sticky top-0 z-10 shadow-sm">
+        <div class="p-6">
+            <h1 class="text-xl font-bold text-accent leading-tight">RetinaSight</h1>
+            <p class="text-xs text-warmtext mt-1 opacity-70">Project Proposal</p>
+        </div>
+        <div class="flex md:flex-col overflow-x-auto md:overflow-x-visible border-t border-bordercolor md:border-t-0">
+            <button onclick="navigate('overview')" id="nav-overview" class="nav-item active text-left px-6 py-4 text-sm whitespace-nowrap hover:bg-accentlight transition-colors">1. Executive Summary</button>
+            <button onclick="navigate('challenges')" id="nav-challenges" class="nav-item text-left px-6 py-4 text-sm whitespace-nowrap hover:bg-accentlight transition-colors">2. Core Challenges</button>
+            <button onclick="navigate('architecture')" id="nav-architecture" class="nav-item text-left px-6 py-4 text-sm whitespace-nowrap hover:bg-accentlight transition-colors">3. System Architecture</button>
+            <button onclick="navigate('techstack')" id="nav-techstack" class="nav-item text-left px-6 py-4 text-sm whitespace-nowrap hover:bg-accentlight transition-colors">4. Technology Stack</button>
+            <button onclick="navigate('roadmap')" id="nav-roadmap" class="nav-item text-left px-6 py-4 text-sm whitespace-nowrap hover:bg-accentlight transition-colors">5. Development Phases</button>
+        </div>
+    </nav>
+
+    <main class="flex-grow p-6 md:p-12 max-w-6xl mx-auto w-full">
+        
+        <section id="overview" class="page-section active">
+            <header class="mb-8 border-b border-bordercolor pb-6">
+                <span class="inline-block px-3 py-1 bg-accent text-white text-xs font-bold rounded-full mb-4 uppercase tracking-wider">Project Proposal</span>
+                <h2 class="text-3xl md:text-5xl font-bold text-warmtext mb-4 leading-tight">RetinaSight: <span class="text-accent">AI-Powered</span> Diabetic Retinopathy Detection</h2>
+                <p class="text-lg text-warmtext opacity-80 max-w-3xl">An automated, end-to-end clinical decision-support system and grading pipeline to prevent blindness.</p>
+            </header>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+                <div>
+                    <h3 class="text-xl font-semibold mb-3">The Medical Bottleneck</h3>
+                    <p class="text-warmtext leading-relaxed mb-6">
+                        Diabetic Retinopathy (DR) is a severe complication of diabetes that damages retinal blood vessels. Left undiagnosed, it leads to preventable blindness. Currently, highly trained ophthalmologists must manually grade thousands of retinal fundus images. This process is intensely time-consuming, subject to human fatigue, and creates massive diagnostic bottlenecks in healthcare systems.
+                    </p>
+                    <h3 class="text-xl font-semibold mb-3">The Automated Solution</h3>
+                    <p class="text-warmtext leading-relaxed mb-6">
+                        This project builds a robust deep learning pipeline to automatically classify retinal images into five standardized severity grades. Crucially, to ensure clinical trust and avoid the "black box" problem of AI, the system integrates Explainable AI (XAI) to visually highlight the specific lesions and microaneurysms driving the model's predictions.
+                    </p>
+                </div>
+                
+                <div class="bg-surface p-6 rounded-xl border border-bordercolor shadow-sm">
+                    <h4 class="text-sm font-bold text-accent uppercase tracking-wider mb-4">Standardized Severity Grades</h4>
+                    <ul class="space-y-3">
+                        <li class="flex items-center p-3 bg-warmbg rounded-lg border border-bordercolor">
+                            <span class="w-8 h-8 flex items-center justify-center bg-green-100 text-green-700 font-bold rounded-full mr-4 shadow-sm">0</span>
+                            <span class="font-medium">No DR (Healthy)</span>
+                        </li>
+                        <li class="flex items-center p-3 bg-warmbg rounded-lg border border-bordercolor">
+                            <span class="w-8 h-8 flex items-center justify-center bg-yellow-100 text-yellow-700 font-bold rounded-full mr-4 shadow-sm">1</span>
+                            <span class="font-medium">Mild Non-Proliferative</span>
+                        </li>
+                        <li class="flex items-center p-3 bg-warmbg rounded-lg border border-bordercolor">
+                            <span class="w-8 h-8 flex items-center justify-center bg-orange-100 text-orange-700 font-bold rounded-full mr-4 shadow-sm">2</span>
+                            <span class="font-medium">Moderate Non-Proliferative</span>
+                        </li>
+                        <li class="flex items-center p-3 bg-warmbg rounded-lg border border-bordercolor">
+                            <span class="w-8 h-8 flex items-center justify-center bg-red-100 text-red-700 font-bold rounded-full mr-4 shadow-sm">3</span>
+                            <span class="font-medium">Severe Non-Proliferative</span>
+                        </li>
+                        <li class="flex items-center p-3 bg-warmbg rounded-lg border border-bordercolor">
+                            <span class="w-8 h-8 flex items-center justify-center bg-purple-100 text-purple-700 font-bold rounded-full mr-4 shadow-sm">4</span>
+                            <span class="font-medium">Proliferative DR</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <section id="challenges" class="page-section">
+            <header class="mb-8 border-b border-bordercolor pb-6">
+                <h2 class="text-3xl font-bold text-warmtext mb-2">Core Engineering Challenges</h2>
+                <p class="text-warmtext opacity-80">A standard neural network fails on this medical dataset. Here is how we engineer around the constraints.</p>
+            </header>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+                <div class="bg-surface p-6 rounded-xl border border-bordercolor hover:shadow-md transition-shadow cursor-pointer" onclick="updateChallengeView('imbalance')">
+                    <div class="text-3xl mb-3">&#9878;</div>
+                    <h3 class="text-lg font-bold mb-2">1. Severe Class Imbalance</h3>
+                    <p class="text-sm text-warmtext opacity-80">Medical datasets are skewed toward healthy cases, causing model bias.</p>
+                </div>
+                <div class="bg-surface p-6 rounded-xl border border-bordercolor hover:shadow-md transition-shadow cursor-pointer" onclick="updateChallengeView('artifacts')">
+                    <div class="text-3xl mb-3">&#128247;</div>
+                    <h3 class="text-lg font-bold mb-2">2. Camera Artifacts</h3>
+                    <p class="text-sm text-warmtext opacity-80">Varying clinical lighting and angles confuse standard convolutional networks.</p>
+                </div>
+                <div class="bg-surface p-6 rounded-xl border border-bordercolor hover:shadow-md transition-shadow cursor-pointer" onclick="updateChallengeView('transparency')">
+                    <div class="text-3xl mb-3">&#128269;</div>
+                    <h3 class="text-lg font-bold mb-2">3. Clinical Transparency</h3>
+                    <p class="text-sm text-warmtext opacity-80">Doctors cannot trust a "black box" prediction without visual proof.</p>
+                </div>
+            </div>
+
+            <div class="bg-surface p-6 md:p-8 rounded-xl border border-bordercolor shadow-sm min-h-[400px]">
+                
+                <div id="challenge-detail-imbalance" class="challenge-content block">
+                    <h3 class="text-2xl font-bold text-accent mb-4">Solving Class Imbalance</h3>
+                    <p class="mb-6 text-warmtext">The dataset is heavily skewed towards Class 0 (Healthy). A naive model predicting '0' every time would achieve high accuracy but fail medically. We implement <strong>Focal Loss</strong> to penalize easy classifications and optimize the model using the <strong>Quadratic Weighted Kappa (QWK)</strong> metric, which heavily penalizes catastrophic misclassifications (e.g., predicting 0 when true is 4).</p>
+                    <div class="w-full">
+                        <div class="chart-container">
+                            <canvas id="imbalanceChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="challenge-detail-artifacts" class="challenge-content hidden">
+                    <h3 class="text-2xl font-bold text-accent mb-4">Normalizing Camera Artifacts</h3>
+                    <p class="mb-6 text-warmtext">Retinal images originate from different clinics using diverse hardware. This introduces severe variations in lighting, contrast, and crop factors. The model must learn pathology, not hardware signatures.</p>
+                    <div class="bg-warmbg p-6 rounded-lg border border-bordercolor">
+                        <h4 class="font-bold mb-3">The OpenCV Preprocessing Pipeline:</h4>
+                        <ol class="list-decimal list-inside space-y-2 text-warmtext">
+                            <li><strong>Ben Graham Cropping:</strong> Algorithmic detection of the circular retinal boundary to strip uninformative black borders.</li>
+                            <li><strong>CLAHE Application:</strong> Contrast Limited Adaptive Histogram Equalization normalizes illumination across the image.</li>
+                            <li><strong>Vessel Enhancement:</strong> Mathematical blending with a Gaussian-blurred version of the image to emphasize microaneurysms and blood vessels against the background.</li>
+                        </ol>
+                    </div>
+                </div>
+
+                <div id="challenge-detail-transparency" class="challenge-content hidden">
+                    <h3 class="text-2xl font-bold text-accent mb-4">Ensuring Clinical Transparency</h3>
+                    <p class="mb-6 text-warmtext">Deep learning models are notoriously opaque. If a model predicts "Severe DR," an ophthalmologist must know <em>why</em> before acting. Our architecture rejects the black-box approach.</p>
+                    <div class="bg-warmbg p-6 rounded-lg border border-bordercolor flex flex-col md:flex-row items-center gap-6">
+                        <div class="flex-1">
+                            <h4 class="font-bold text-lg mb-2">Grad-CAM Integration</h4>
+                            <p class="text-sm">Gradient-weighted Class Activation Mapping utilizes the gradients of the target concept flowing into the final convolutional layer. It produces a coarse localization map highlighting the crucial regions in the image for predicting the concept.</p>
+                        </div>
+                        <div class="flex-none bg-black rounded-lg p-2 flex gap-2">
+                            <div class="w-24 h-24 bg-gray-800 rounded flex items-center justify-center text-xs text-white text-center p-1">Raw Image</div>
+                            <div class="flex items-center justify-center text-white">&#8594;</div>
+                            <div class="w-24 h-24 bg-gray-800 rounded flex items-center justify-center text-xs text-white text-center p-1 relative overflow-hidden">
+                                Heatmap
+                                <div class="absolute inset-0 bg-red-500 opacity-40 rounded-full blur-md transform scale-50 translate-x-4 -translate-y-2"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <section id="architecture" class="page-section">
+            <header class="mb-8 border-b border-bordercolor pb-6">
+                <h2 class="text-3xl font-bold text-warmtext mb-2">System Architecture & Data Flow</h2>
+                <p class="text-warmtext opacity-80">The end-to-end pipeline from user upload to clinical explanation.</p>
+            </header>
+
+            <div class="flex flex-col lg:flex-row justify-between items-center bg-surface p-8 rounded-xl border border-bordercolor shadow-sm gap-4">
+                
+                <div class="arch-step flex flex-col items-center text-center w-full lg:w-1/5 cursor-pointer" onclick="showArchDetail('Input')">
+                    <div class="arch-icon w-16 h-16 rounded-full bg-warmbg border-2 border-accent flex items-center justify-center text-2xl mb-3 shadow-sm text-accent">&#128193;</div>
+                    <h4 class="font-bold text-sm">1. Input</h4>
+                    <p class="text-xs text-warmtext opacity-70 mt-1">Raw Image Upload</p>
+                </div>
+                
+                <div class="hidden lg:block text-bordercolor text-3xl">&#8594;</div>
+                <div class="lg:hidden text-bordercolor text-2xl rotate-90 my-2">&#8594;</div>
+
+                <div class="arch-step flex flex-col items-center text-center w-full lg:w-1/5 cursor-pointer" onclick="showArchDetail('Preprocessing')">
+                    <div class="arch-icon w-16 h-16 rounded-full bg-warmbg border-2 border-accent flex items-center justify-center text-2xl mb-3 shadow-sm text-accent">&#9881;</div>
+                    <h4 class="font-bold text-sm">2. Preprocessing</h4>
+                    <p class="text-xs text-warmtext opacity-70 mt-1">Crop & CLAHE</p>
+                </div>
+
+                <div class="hidden lg:block text-bordercolor text-3xl">&#8594;</div>
+                <div class="lg:hidden text-bordercolor text-2xl rotate-90 my-2">&#8594;</div>
+
+                <div class="arch-step flex flex-col items-center text-center w-full lg:w-1/5 cursor-pointer" onclick="showArchDetail('Inference')">
+                    <div class="arch-icon w-16 h-16 rounded-full bg-accent text-white flex items-center justify-center text-2xl mb-3 shadow-md">&#129416;</div>
+                    <h4 class="font-bold text-sm">3. Inference</h4>
+                    <p class="text-xs text-warmtext opacity-70 mt-1">CNN Classification</p>
+                </div>
+
+                <div class="hidden lg:block text-bordercolor text-3xl">&#8594;</div>
+                <div class="lg:hidden text-bordercolor text-2xl rotate-90 my-2">&#8594;</div>
+
+                <div class="arch-step flex flex-col items-center text-center w-full lg:w-1/5 cursor-pointer" onclick="showArchDetail('XAI')">
+                    <div class="arch-icon w-16 h-16 rounded-full bg-warmbg border-2 border-accent flex items-center justify-center text-2xl mb-3 shadow-sm text-accent">&#128065;</div>
+                    <h4 class="font-bold text-sm">4. XAI Generation</h4>
+                    <p class="text-xs text-warmtext opacity-70 mt-1">Grad-CAM Heatmap</p>
+                </div>
+
+                <div class="hidden lg:block text-bordercolor text-3xl">&#8594;</div>
+                <div class="lg:hidden text-bordercolor text-2xl rotate-90 my-2">&#8594;</div>
+
+                <div class="arch-step flex flex-col items-center text-center w-full lg:w-1/5 cursor-pointer" onclick="showArchDetail('Output')">
+                    <div class="arch-icon w-16 h-16 rounded-full bg-warmbg border-2 border-accent flex items-center justify-center text-2xl mb-3 shadow-sm text-accent">&#128187;</div>
+                    <h4 class="font-bold text-sm">5. Output</h4>
+                    <p class="text-xs text-warmtext opacity-70 mt-1">UI Dashboard</p>
+                </div>
+
+            </div>
+
+            <div class="mt-8 bg-accentlight p-6 rounded-xl border border-accent">
+                <h3 id="arch-detail-title" class="text-xl font-bold text-accent mb-2">Click a pipeline step to view details</h3>
+                <p id="arch-detail-text" class="text-warmtext">The architecture separates heavy compute operations from the user interface, ensuring a responsive clinical tool.</p>
+            </div>
+        </section>
+
+        <section id="techstack" class="page-section">
+            <header class="mb-8 border-b border-bordercolor pb-6">
+                <h2 class="text-3xl font-bold text-warmtext mb-2">Complete Technology Stack</h2>
+                <p class="text-warmtext opacity-80">Industry-standard tools selected for performance, mathematical modeling, and production readiness.</p>
+            </header>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div class="bg-surface rounded-xl border border-bordercolor shadow-sm overflow-hidden">
+                    <div class="bg-stone-800 text-white p-4">
+                        <h3 class="font-bold text-lg text-center flex items-center justify-center gap-2">&#9723; ML & Data Eng</h3>
+                    </div>
+                    <div class="p-6 space-y-4">
+                        <div>
+                            <span class="text-xs font-bold text-warmtext uppercase opacity-50 block mb-1">Core Framework</span>
+                            <span class="font-medium bg-warmbg px-2 py-1 rounded border border-bordercolor text-sm">PyTorch</span>
+                        </div>
+                        <div>
+                            <span class="text-xs font-bold text-warmtext uppercase opacity-50 block mb-1">Architecture</span>
+                            <span class="font-medium bg-warmbg px-2 py-1 rounded border border-bordercolor text-sm">ResNet-50 / EfficientNet</span>
+                        </div>
+                        <div>
+                            <span class="text-xs font-bold text-warmtext uppercase opacity-50 block mb-1">CV Processing</span>
+                            <span class="font-medium bg-warmbg px-2 py-1 rounded border border-bordercolor text-sm">OpenCV & PIL</span>
+                        </div>
+                        <div>
+                            <span class="text-xs font-bold text-warmtext uppercase opacity-50 block mb-1">Evaluation</span>
+                            <span class="font-medium bg-warmbg px-2 py-1 rounded border border-bordercolor text-sm">Scikit-Learn (QWK)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-surface rounded-xl border border-bordercolor shadow-sm overflow-hidden">
+                    <div class="bg-accent text-white p-4">
+                        <h3 class="font-bold text-lg text-center flex items-center justify-center gap-2">&#9881; Backend API</h3>
+                    </div>
+                    <div class="p-6 space-y-4">
+                        <div>
+                            <span class="text-xs font-bold text-warmtext uppercase opacity-50 block mb-1">Framework</span>
+                            <span class="font-medium bg-warmbg px-2 py-1 rounded border border-bordercolor text-sm">FastAPI (Python)</span>
+                        </div>
+                        <div>
+                            <span class="text-xs font-bold text-warmtext uppercase opacity-50 block mb-1">Server</span>
+                            <span class="font-medium bg-warmbg px-2 py-1 rounded border border-bordercolor text-sm">Uvicorn</span>
+                        </div>
+                        <div>
+                            <span class="text-xs font-bold text-warmtext uppercase opacity-50 block mb-1">Optimization</span>
+                            <span class="font-medium bg-warmbg px-2 py-1 rounded border border-bordercolor text-sm">ONNX Export</span>
+                        </div>
+                        <div class="pt-2">
+                            <p class="text-xs text-warmtext opacity-80 italic">FastAPI provides asynchronous handling for heavy image tensor processing, crucial for multi-user clinical environments.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-surface rounded-xl border border-bordercolor shadow-sm overflow-hidden">
+                    <div class="bg-stone-200 text-stone-800 p-4 border-b border-bordercolor">
+                        <h3 class="font-bold text-lg text-center flex items-center justify-center gap-2">&#128187; Frontend UI</h3>
+                    </div>
+                    <div class="p-6 space-y-4">
+                        <div>
+                            <span class="text-xs font-bold text-warmtext uppercase opacity-50 block mb-1">Framework</span>
+                            <span class="font-medium bg-warmbg px-2 py-1 rounded border border-bordercolor text-sm">React.js (TS)</span>
+                        </div>
+                        <div>
+                            <span class="text-xs font-bold text-warmtext uppercase opacity-50 block mb-1">Styling</span>
+                            <span class="font-medium bg-warmbg px-2 py-1 rounded border border-bordercolor text-sm">Tailwind CSS</span>
+                        </div>
+                        <div>
+                            <span class="text-xs font-bold text-warmtext uppercase opacity-50 block mb-1">Key Features</span>
+                            <ul class="text-sm space-y-1 list-disc list-inside text-warmtext">
+                                <li>Drag-and-drop upload</li>
+                                <li>Async loading states</li>
+                                <li>Split-screen XAI view</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="roadmap" class="page-section">
+            <header class="mb-8 border-b border-bordercolor pb-6">
+                <h2 class="text-3xl font-bold text-warmtext mb-2">Development Phases</h2>
+                <p class="text-warmtext opacity-80">A structured 14-week execution timeline mapped from data acquisition to deployment.</p>
+            </header>
+
+            <div class="bg-surface p-6 rounded-xl border border-bordercolor shadow-sm">
+                <div class="w-full">
+                    <div class="timeline-chart-container">
+                        <canvas id="timelineChart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mt-8">
+                    <div class="p-4 bg-warmbg rounded border border-bordercolor">
+                        <h4 class="font-bold text-sm mb-1 text-stone-800">Phase 1: Data & Preprocess</h4>
+                        <p class="text-xs text-warmtext">Acquire APTOS 2019 dataset, build OpenCV crop/CLAHE scripts.</p>
+                    </div>
+                    <div class="p-4 bg-warmbg rounded border border-bordercolor">
+                        <h4 class="font-bold text-sm mb-1 text-stone-800">Phase 2: Train & Optimize</h4>
+                        <p class="text-xs text-warmtext">PyTorch Transfer Learning loop, optimize for QWK metric.</p>
+                    </div>
+                    <div class="p-4 bg-warmbg rounded border border-bordercolor">
+                        <h4 class="font-bold text-sm mb-1 text-accent">Phase 3: XAI Integration</h4>
+                        <p class="text-xs text-warmtext">Write Grad-CAM extraction scripts from final convolution layers.</p>
+                    </div>
+                    <div class="p-4 bg-warmbg rounded border border-bordercolor">
+                        <h4 class="font-bold text-sm mb-1 text-stone-800">Phase 4: Full Stack Build</h4>
+                        <p class="text-xs text-warmtext">Develop FastAPI backend, React UI, and integrate pipelines.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        function navigate(sectionId) {
+            document.querySelectorAll('.page-section').forEach(sec => {
+                sec.classList.remove('active');
+            });
+            document.querySelectorAll('.nav-item').forEach(nav => {
+                nav.classList.remove('active');
+            });
+
+            document.getElementById(sectionId).classList.add('active');
+            document.getElementById('nav-' + sectionId).classList.add('active');
+            
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function updateChallengeView(challengeType) {
+            document.querySelectorAll('.challenge-content').forEach(content => {
+                content.classList.add('hidden');
+                content.classList.remove('block');
+            });
+            document.getElementById('challenge-detail-' + challengeType).classList.remove('hidden');
+            document.getElementById('challenge-detail-' + challengeType).classList.add('block');
+        }
+
+        const archDetails = {
+            'Input': {
+                title: "Step 1: User Input via React UI",
+                text: "The clinical user uploads a high-resolution raw retinal fundus image through a secure, drag-and-drop interface built with React.js. The file is validated before transmission."
+            },
+            'Preprocessing': {
+                title: "Step 2: Server-Side Preprocessing (OpenCV)",
+                text: "The FastAPI server receives the image tensor. It applies Ben Graham's method to automatically detect and crop the uninformative black boundaries, then applies CLAHE to normalize clinical lighting artifacts."
+            },
+            'Inference': {
+                title: "Step 3: PyTorch CNN Inference",
+                text: "The normalized tensor is passed through a fine-tuned ResNet-50 or EfficientNet model. The model computes probabilities across the 5 severity classes, optimized via our Focal Loss training."
+            },
+            'XAI': {
+                title: "Step 4: Grad-CAM Extraction",
+                text: "Before returning the result, the system analyzes the gradients flowing into the final convolutional layer. It generates a spatial heatmap localizing the lesions that heavily influenced the severity prediction."
+            },
+            'Output': {
+                title: "Step 5: Clinical Dashboard Display",
+                text: "The frontend receives the JSON response. It renders the predicted severity score (0-4), model confidence metrics, and a side-by-side comparative view of the raw image against the Grad-CAM heatmap overlay."
+            }
+        };
+
+        function showArchDetail(step) {
+            const titleEl = document.getElementById('arch-detail-title');
+            const textEl = document.getElementById('arch-detail-text');
+            titleEl.textContent = archDetails[step].title;
+            textEl.textContent = archDetails[step].text;
+            
+            titleEl.style.opacity = 0;
+            textEl.style.opacity = 0;
+            setTimeout(() => {
+                titleEl.style.transition = 'opacity 0.3s';
+                textEl.style.transition = 'opacity 0.3s';
+                titleEl.style.opacity = 1;
+                textEl.style.opacity = 1;
+            }, 50);
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const imbalanceCtx = document.getElementById('imbalanceChart').getContext('2d');
+            new Chart(imbalanceCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Class 0 (No DR)', 'Class 1 (Mild)', 'Class 2 (Moderate)', 'Class 3 (Severe)', 'Class 4 (Proliferative)'],
+                    datasets: [{
+                        label: 'Approximate Dataset Distribution (%)',
+                        data: [73, 7, 14, 4, 2],
+                        backgroundColor: [
+                            '#10B981', 
+                            '#FCD34D', 
+                            '#F59E0B', 
+                            '#EF4444', 
+                            '#8B5CF6'  
+                        ],
+                        borderWidth: 0,
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.parsed.x + '% of dataset';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            max: 100,
+                            title: {
+                                display: true,
+                                text: 'Percentage of Dataset'
+                            }
+                        }
+                    }
+                }
+            });
+
+            const timelineCtx = document.getElementById('timelineChart').getContext('2d');
+            new Chart(timelineCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Phase 1: Data/Preprocess', 'Phase 2: Train/Optimize', 'Phase 3: XAI Integration', 'Phase 4: UI/API Build'],
+                    datasets: [{
+                        label: 'Development Weeks',
+                        data: [
+                            [1, 3],
+                            [4, 7],
+                            [8, 10],
+                            [11, 14]
+                        ],
+                        backgroundColor: [
+                            '#E7E5E4',
+                            '#E7E5E4',
+                            '#0D9488',
+                            '#E7E5E4'
+                        ],
+                        borderRadius: 6,
+                        borderSkipped: false
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const raw = context.raw;
+                                    return 'Weeks ' + raw[0] + ' to ' + raw[1];
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            min: 1,
+                            max: 14,
+                            title: {
+                                display: true,
+                                text: 'Project Weeks (1 - 14)'
+                            },
+                            ticks: {
+                                stepSize: 1
+                            }
+                        }
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>
