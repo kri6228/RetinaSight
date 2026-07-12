@@ -1,0 +1,5 @@
+severity_distance,count,percentage
+Exact prediction,593,80.90040927694406
+Off by 1 level,101,13.778990450204638
+Off by 2 levels,32,4.365620736698499
+Off by 3 or more levels,7,0.9549795361527967
