@@ -4,11 +4,11 @@ import { motion, AnimatePresence } from 'framer-motion';
 import Tilt from 'react-parallax-tilt';
 import { ShieldCheck, Cpu } from 'lucide-react';
 
-import { RetinaScanHUD } from '../components/authenticationpage/RetinaScanHUD';
-import { VerificationSent } from '../components/authenticationpage/VerificationSent';
-import { LoginForm } from '../components/authenticationpage/LoginForm';
-import { SignupForm } from '../components/authenticationpage/SignupForm';
-import { ForgotPasswordModal } from '../components/authenticationpage/ForgotPasswordModal';
+import { RetinaScanHUD } from '../components/authentication/RetinaScanHUD';
+import { VerificationSent } from '../components/authentication/VerificationSent';
+import { LoginForm } from '../components/authentication/LoginForm';
+import { SignupForm } from '../components/authentication/SignupForm';
+import { ForgotPasswordModal } from '../components/authentication/ForgotPasswordModal';
 
 export const Authentication: React.FC = () => {
   const navigate = useNavigate();
