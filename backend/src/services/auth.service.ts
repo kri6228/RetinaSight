@@ -20,9 +20,10 @@ export const loginUser = async (input: LoginInput): Promise<LoginResult> => {
   // 1. Normalize email
   const normalizedEmail = email.trim().toLowerCase();
 
-  // 2. Find user in the database
+  // 2. Find user in the database (including organization details)
   const user = await prisma.user.findUnique({
     where: { email: normalizedEmail },
+    include: { organization: true },
   });
 
   // 3. Email not found
@@ -41,7 +42,20 @@ export const loginUser = async (input: LoginInput): Promise<LoginResult> => {
     throw new ApiError(403, 'Your account is inactive or suspended');
   }
 
-  // 6. Validate role/organization consistency
+  // 6. Validate organization status if user is scoped
+  if (user.organizationId !== null) {
+    if (!user.organization) {
+      throw new ApiError(403, 'User organization does not exist');
+    }
+    if (
+      user.organization.status === 'INACTIVE' ||
+      user.organization.status === 'SUSPENDED'
+    ) {
+      throw new ApiError(403, 'Organization is inactive or suspended');
+    }
+  }
+
+  // 7. Validate role/organization consistency
   const isConsistent = validateRoleOrgConsistency(user.role, user.organizationId);
   if (!isConsistent) {
     throw new ApiError(403, 'Account configuration mismatch');

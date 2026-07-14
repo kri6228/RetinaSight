@@ -32,9 +32,10 @@ export const authenticate = async (
     // Verify signature, expiration, and format
     const payload = verifyToken(token);
 
-    // Fetch fresh user status from PostgreSQL to ensure immediate deactivation support
+    // Fetch fresh user status and organization status from PostgreSQL to ensure immediate deactivation support
     const user = await prisma.user.findUnique({
       where: { id: payload.sub },
+      include: { organization: true },
     });
 
     if (!user) {
@@ -43,6 +44,19 @@ export const authenticate = async (
 
     if (user.status === 'INACTIVE' || user.status === 'SUSPENDED') {
       throw new ApiError(401, 'User account is inactive or suspended');
+    }
+
+    // Validate organization status if organizationId is present
+    if (user.organizationId !== null) {
+      if (!user.organization) {
+        throw new ApiError(401, 'User organization does not exist');
+      }
+      if (
+        user.organization.status === 'INACTIVE' ||
+        user.organization.status === 'SUSPENDED'
+      ) {
+        throw new ApiError(401, 'Organization is inactive or suspended');
+      }
     }
 
     // Validate role/organization consistency in database
