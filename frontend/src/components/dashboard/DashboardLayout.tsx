@@ -133,7 +133,7 @@ export const DashboardLayout: React.FC = () => {
     .slice(0, 4);
 
   return (
-    <div className="min-h-screen bg-brand-navy text-brand-textPrimary font-sans selection:bg-brand-blue/30 selection:text-white relative overflow-hidden">
+    <div className="min-h-screen bg-[#070B14] text-[#F8FAFC] font-sans selection:bg-[#3B82F6]/30 selection:text-white relative overflow-hidden">
       
       {/* Background Lighting Gradients */}
       <div className="absolute top-[-10%] left-[-10%] w-[50vw] h-[50vw] rounded-full bg-gradient-to-br from-[#3B82F6]/10 to-transparent blur-[120px] pointer-events-none z-0" />

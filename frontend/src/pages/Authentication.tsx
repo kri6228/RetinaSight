@@ -100,7 +100,7 @@ export const Authentication: React.FC = () => {
             className="w-full max-w-[440px] z-10"
           >
             {/* Outer Card */}
-            <div className="rounded-2xl p-4 sm:p-6 shadow-xl border border-brand-textSecondary/15 relative overflow-hidden bg-brand-secondaryBg max-h-[95vh] flex flex-col justify-between">
+            <div className="rounded-2xl p-4 sm:p-6 shadow-[0_30px_60px_rgba(0,0,0,0.65)] border border-white/10 relative overflow-hidden bg-[#111827] max-h-[95vh] flex flex-col justify-between">
               
               {/* Corner glows inside card */}
               <div className="absolute top-0 right-0 w-24 h-24 rounded-full bg-brand-cyan/5 blur-2xl pointer-events-none" />
@@ -122,17 +122,17 @@ export const Authentication: React.FC = () => {
                     exit={{ opacity: 0 }}
                   >
                     {/* Sliding Mode Toggle */}
-                    <div className="relative flex p-1 bg-brand-secondaryBg/40 rounded-full border border-brand-textSecondary/10 mb-4 shadow-inner">
+                    <div className="relative flex p-1 bg-white/[0.02] rounded-full border border-white/5 mb-4 shadow-inner">
                       <button 
                         onClick={() => { if (!isSubmitting) setIsLogin(true); }}
                         disabled={isSubmitting}
-                        className={`flex-1 py-1.5 text-sm font-semibold relative z-10 rounded-full transition-colors duration-250 ${isLogin ? 'text-brand-textPrimary font-bold' : 'text-brand-textSecondary hover:text-brand-textPrimary'}`}
+                        className={`flex-1 py-1.5 text-sm font-semibold relative z-10 rounded-full transition-colors duration-250 ${isLogin ? 'text-white' : 'text-brand-textSecondary hover:text-white'}`}
                       >
                         Login
                         {isLogin && (
                           <motion.div 
                             layoutId="activeTab" 
-                            className="absolute inset-0 bg-brand-blue/10 border border-brand-blue/20 rounded-full -z-10 shadow-sm" 
+                            className="absolute inset-0 bg-gradient-to-r from-brand-blue/25 via-brand-cyan/15 to-brand-blue/25 border border-white/10 rounded-full -z-10 shadow-sm" 
                             transition={{ type: 'spring', stiffness: 350, damping: 28 }} 
                           />
                         )}
@@ -140,13 +140,13 @@ export const Authentication: React.FC = () => {
                       <button 
                         onClick={() => { if (!isSubmitting) setIsLogin(false); }}
                         disabled={isSubmitting}
-                        className={`flex-1 py-1.5 text-sm font-semibold relative z-10 rounded-full transition-colors duration-250 ${!isLogin ? 'text-brand-textPrimary font-bold' : 'text-brand-textSecondary hover:text-brand-textPrimary'}`}
+                        className={`flex-1 py-1.5 text-sm font-semibold relative z-10 rounded-full transition-colors duration-250 ${!isLogin ? 'text-white' : 'text-brand-textSecondary hover:text-white'}`}
                       >
                         Sign Up
                         {!isLogin && (
                           <motion.div 
                             layoutId="activeTab" 
-                            className="absolute inset-0 bg-brand-blue/10 border border-brand-blue/20 rounded-full -z-10 shadow-sm" 
+                            className="absolute inset-0 bg-gradient-to-r from-brand-blue/25 via-brand-cyan/15 to-brand-blue/25 border border-white/10 rounded-full -z-10 shadow-sm" 
                             transition={{ type: 'spring', stiffness: 350, damping: 28 }} 
                           />
                         )}
@@ -172,9 +172,9 @@ export const Authentication: React.FC = () => {
                     {/* Divider OR */}
                     <div className="relative my-4 flex items-center justify-center">
                       <div className="absolute inset-0 flex items-center">
-                        <div className="w-full border-t border-brand-textSecondary/10"></div>
+                        <div className="w-full border-t border-white/5"></div>
                       </div>
-                      <span className="relative bg-brand-secondaryBg px-2 font-mono text-xs font-bold text-brand-textSecondary tracking-wider">OR CONTINUE WITH</span>
+                      <span className="relative bg-[#111827] px-2 font-mono text-xs font-bold text-brand-textSecondary tracking-wider">OR CONTINUE WITH</span>
                     </div>
 
                     {/* Social Logins */}
@@ -182,7 +182,7 @@ export const Authentication: React.FC = () => {
                       <button
                         type="button"
                         disabled={isSubmitting}
-                        className="py-2 px-4 rounded-xl border border-brand-textSecondary/15 bg-brand-secondaryBg/20 hover:bg-brand-secondaryBg/80 text-xs font-semibold text-brand-textPrimary transition-all flex items-center justify-center gap-1.5 hover:border-brand-blue/30"
+                        className="py-2 px-4 rounded-xl border border-white/8 bg-white/[0.01] hover:bg-white/[0.04] text-xs font-semibold text-white transition-all flex items-center justify-center gap-1.5 hover:border-brand-blue/30"
                       >
                         <svg className="w-3.5 h-3.5" viewBox="0 0 24 24">
                           <path fill="#EA4335" d="M12 5.04c1.66 0 3.2.57 4.38 1.69l3.27-3.27C17.67 1.5 14.98 0 12 0 7.35 0 3.36 2.67 1.39 6.56l3.82 2.96c.92-2.77 3.51-4.48 6.79-4.48z" />
@@ -196,9 +196,9 @@ export const Authentication: React.FC = () => {
                       <button
                         type="button"
                         disabled={isSubmitting}
-                        className="py-2 px-4 rounded-xl border border-brand-textSecondary/15 bg-brand-secondaryBg/20 hover:bg-brand-secondaryBg/80 text-[11px] font-medium text-brand-textPrimary transition-all flex items-center justify-center gap-1.5 hover:border-brand-textSecondary/25"
+                        className="py-2 px-4 rounded-xl border border-white/8 bg-white/[0.01] hover:bg-white/[0.04] text-[11px] font-medium text-white transition-all flex items-center justify-center gap-1.5 hover:border-white/20"
                       >
-                        <svg className="w-3.5 h-3.5 fill-current text-brand-textPrimary" viewBox="0 0 24 24">
+                        <svg className="w-3.5 h-3.5 fill-white" viewBox="0 0 24 24">
                           <path d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.438 9.8 8.205 11.385.6.11.82-.26.82-.577v-2.234c-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22v3.293c0 .319.22.694.825.576C20.565 21.795 24 17.3 24 12c0-6.63-5.37-12-12-12z" />
                         </svg>
                         <span>GitHub</span>
@@ -206,14 +206,14 @@ export const Authentication: React.FC = () => {
                     </div>
 
                     {/* Security badges */}
-                    <div className="mt-5 pt-4 border-t border-brand-textSecondary/15 flex items-center justify-between text-[10.5px] font-bold text-brand-textSecondary/70 uppercase tracking-widest">
+                    <div className="mt-5 pt-4 border-t border-white/5 flex items-center justify-between text-[10.5px] font-bold text-brand-textSecondary/70 uppercase tracking-widest">
                       <span className="flex items-center gap-1">
                         <ShieldCheck className="w-3.5 h-3.5 text-brand-blue" />
                         <span>Secure Auth</span>
                       </span>
-                      <span className="w-1 h-1 rounded-full bg-brand-textSecondary/20" />
+                      <span className="w-1 h-1 rounded-full bg-white/10" />
                       <span>Encrypted</span>
-                      <span className="w-1 h-1 rounded-full bg-brand-textSecondary/20" />
+                      <span className="w-1 h-1 rounded-full bg-white/10" />
                       <span className="flex items-center gap-1">
                         <Cpu className="w-3.5 h-3.5 text-brand-cyan" />
                         <span>AI Protected</span>

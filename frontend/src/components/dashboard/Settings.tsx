@@ -29,15 +29,15 @@ export const SettingsPage: React.FC = () => {
   };
 
   const ToggleRow = ({ label, desc, active, onToggle }: any) => (
-    <div className="flex items-center justify-between py-4 border-b border-brand-textSecondary/10 last:border-b-0">
+    <div className="flex items-center justify-between py-4 border-b border-white/5 last:border-b-0">
       <div className="space-y-0.5 max-w-[80%]">
-        <span className="text-xs font-semibold text-brand-textPrimary block">{label}</span>
+        <span className="text-xs font-semibold text-white block">{label}</span>
         <span className="text-[10px] text-brand-textSecondary leading-normal block">{desc}</span>
       </div>
       <button
         onClick={onToggle}
-        className={`flex items-center text-xs font-semibold select-none transition-colors duration-200 ${
-          active ? 'text-brand-blue' : 'text-brand-textSecondary'
+        className={`flex items-center text-xs font-semibold select-none ${
+          active ? 'text-brand-cyan' : 'text-brand-textSecondary'
         }`}
       >
         {active ? <ToggleRight size={22} /> : <ToggleLeft size={22} />}
@@ -50,12 +50,12 @@ export const SettingsPage: React.FC = () => {
       {/* Header Info */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-display font-bold text-brand-textPrimary tracking-tight">Application Settings</h1>
+          <h1 className="text-3xl font-display font-bold text-white tracking-tight">Application Settings</h1>
           <p className="text-sm text-brand-textSecondary mt-1">Configure diagnostic thresholds, clinical notifications, and session encryption keys.</p>
         </div>
         <button
           onClick={handleSave}
-          className="bg-brand-blue hover:bg-brand-blue/90 text-white font-semibold text-xs rounded-full px-6 py-2.5 shadow shadow-brand-blue/20 transition-all"
+          className="bg-gradient-to-r from-brand-blue to-brand-cyan hover:from-brand-blue/90 hover:to-brand-cyan/90 text-white font-semibold text-xs rounded-full px-6 py-2.5 shadow shadow-brand-blue/20"
         >
           Save Configuration
         </button>
@@ -67,11 +67,11 @@ export const SettingsPage: React.FC = () => {
         <div className="space-y-6">
           
           {/* Notifications Card */}
-          <div className="glass p-5 rounded-2xl shadow-sm border border-brand-textSecondary/10">
-            <h4 className="text-xs font-semibold text-brand-textPrimary uppercase tracking-wider flex items-center gap-2 pb-3 border-b border-brand-textSecondary/10 mb-2">
-              <Bell size={14} className="text-brand-blue" /> Clinical Alerts & Notifications
+          <div className="glass p-5 rounded-2xl shadow-lg border border-white/5">
+            <h4 className="text-xs font-semibold text-white uppercase tracking-wider flex items-center gap-2 pb-3 border-b border-white/5 mb-2">
+              <Bell size={14} className="text-brand-cyan" /> Clinical Alerts & Notifications
             </h4>
-            <div className="divide-y divide-brand-textSecondary/10">
+            <div className="divide-y divide-white/5">
               <ToggleRow
                 label="Email Diagnostic Briefs"
                 desc="Automatically dispatch daily screening metrics summaries to the clinician inbox."
@@ -88,9 +88,9 @@ export const SettingsPage: React.FC = () => {
           </div>
 
           {/* Security Config */}
-          <div className="glass p-5 rounded-2xl shadow-sm border border-brand-textSecondary/10">
-            <h4 className="text-xs font-semibold text-brand-textPrimary uppercase tracking-wider flex items-center gap-2 pb-3 border-b border-brand-textSecondary/10 mb-4">
-              <ShieldCheck size={14} className="text-brand-blue" /> Data Security & MFA
+          <div className="glass p-5 rounded-2xl shadow-lg border border-white/5">
+            <h4 className="text-xs font-semibold text-white uppercase tracking-wider flex items-center gap-2 pb-3 border-b border-white/5 mb-4">
+              <ShieldCheck size={14} className="text-brand-cyan" /> Data Security & MFA
             </h4>
             
             <div className="space-y-4">
@@ -103,18 +103,18 @@ export const SettingsPage: React.FC = () => {
 
               <div className="flex items-center justify-between py-2 text-xs">
                 <div className="space-y-0.5">
-                  <span className="font-semibold text-brand-textPrimary block">Automatic Session Timeout</span>
+                  <span className="font-semibold text-white block">Automatic Session Timeout</span>
                   <span className="text-[10px] text-brand-textSecondary block">Terminate idle sessions to secure patient records.</span>
                 </div>
                 <select
                   value={sessionTimeout}
                   onChange={(e) => setSessionTimeout(e.target.value)}
-                  className="h-8 rounded-lg bg-brand-secondaryBg border border-brand-textSecondary/15 px-2.5 text-xs text-brand-textPrimary focus:outline-none focus:border-brand-blue/50 cursor-pointer"
+                  className="h-8 rounded-lg bg-white/5 border border-white/10 px-2.5 text-xs text-white focus:outline-none focus:border-brand-blue/50"
                 >
-                  <option value="15m" className="bg-brand-secondaryBg text-brand-textPrimary">15 Minutes</option>
-                  <option value="30m" className="bg-brand-secondaryBg text-brand-textPrimary">30 Minutes</option>
-                  <option value="1h" className="bg-brand-secondaryBg text-brand-textPrimary">1 Hour</option>
-                  <option value="4h" className="bg-brand-secondaryBg text-brand-textPrimary">4 Hours</option>
+                  <option value="15m" className="bg-[#070B14]">15 Minutes</option>
+                  <option value="30m" className="bg-[#070B14]">30 Minutes</option>
+                  <option value="1h" className="bg-[#070B14]">1 Hour</option>
+                  <option value="4h" className="bg-[#070B14]">4 Hours</option>
                 </select>
               </div>
             </div>
@@ -126,9 +126,9 @@ export const SettingsPage: React.FC = () => {
         <div className="space-y-6">
           
           {/* Visual settings */}
-          <div className="glass p-5 rounded-2xl shadow-sm border border-brand-textSecondary/10">
-            <h4 className="text-xs font-semibold text-brand-textPrimary uppercase tracking-wider flex items-center gap-2 pb-3 border-b border-brand-textSecondary/10 mb-4">
-              <Eye size={14} className="text-brand-blue" /> Workspace Appearance
+          <div className="glass p-5 rounded-2xl shadow-lg border border-white/5">
+            <h4 className="text-xs font-semibold text-white uppercase tracking-wider flex items-center gap-2 pb-3 border-b border-white/5 mb-4">
+              <Eye size={14} className="text-brand-cyan" /> Workspace Appearance
             </h4>
             
             <div className="space-y-4">
@@ -141,7 +141,7 @@ export const SettingsPage: React.FC = () => {
 
               <div className="flex items-center justify-between py-2 text-xs">
                 <div className="space-y-0.5">
-                  <span className="font-semibold text-brand-textPrimary block">Grid Density Layout</span>
+                  <span className="font-semibold text-white block">Grid Density Layout</span>
                   <span className="text-[10px] text-brand-textSecondary block">Toggle spacing density in data tables and analytics dashboards.</span>
                 </div>
                 <div className="flex gap-1.5">
@@ -149,8 +149,8 @@ export const SettingsPage: React.FC = () => {
                     onClick={() => setDensity('Compact')}
                     className={`h-8 px-3 rounded-lg text-xs font-semibold border transition-all ${
                       density === 'Compact' 
-                        ? 'bg-brand-blue/10 border-brand-blue text-brand-textPrimary' 
-                        : 'bg-brand-secondaryBg border-brand-textSecondary/15 text-brand-textSecondary hover:text-brand-textPrimary'
+                        ? 'bg-brand-blue/15 border-brand-blue text-white' 
+                        : 'bg-white/5 border-white/10 text-brand-textSecondary'
                     }`}
                   >
                     Compact
@@ -159,8 +159,8 @@ export const SettingsPage: React.FC = () => {
                     onClick={() => setDensity('Comfortable')}
                     className={`h-8 px-3 rounded-lg text-xs font-semibold border transition-all ${
                       density === 'Comfortable' 
-                        ? 'bg-brand-blue/10 border-brand-blue text-brand-textPrimary' 
-                        : 'bg-brand-secondaryBg border-brand-textSecondary/15 text-brand-textSecondary hover:text-brand-textPrimary'
+                        ? 'bg-brand-blue/15 border-brand-blue text-white' 
+                        : 'bg-white/5 border-white/10 text-brand-textSecondary'
                     }`}
                   >
                     Comfortable
@@ -171,26 +171,26 @@ export const SettingsPage: React.FC = () => {
           </div>
 
           {/* Localization Settings */}
-          <div className="glass p-5 rounded-2xl shadow-sm border border-brand-textSecondary/10">
-            <h4 className="text-xs font-semibold text-brand-textPrimary uppercase tracking-wider flex items-center gap-2 pb-3 border-b border-brand-textSecondary/10 mb-4">
-              <Globe size={14} className="text-brand-blue" /> Regional & Language Settings
+          <div className="glass p-5 rounded-2xl shadow-lg border border-white/5">
+            <h4 className="text-xs font-semibold text-white uppercase tracking-wider flex items-center gap-2 pb-3 border-b border-white/5 mb-4">
+              <Globe size={14} className="text-brand-cyan" /> Regional & Language Settings
             </h4>
             
             <div className="space-y-3">
               <div className="flex items-center justify-between text-xs">
                 <div className="space-y-0.5">
-                  <span className="font-semibold text-brand-textPrimary block">Clinical Lexicon Language</span>
+                  <span className="font-semibold text-white block">Clinical Lexicon Language</span>
                   <span className="text-[10px] text-brand-textSecondary block">Accompany reports and diagnostic terms.</span>
                 </div>
                 <select
                   value={language}
                   onChange={(e) => setLanguage(e.target.value)}
-                  className="h-8 rounded-lg bg-brand-secondaryBg border border-brand-textSecondary/15 px-2.5 text-xs text-brand-textPrimary focus:outline-none focus:border-brand-blue/50 cursor-pointer"
+                  className="h-8 rounded-lg bg-white/5 border border-white/10 px-2.5 text-xs text-white focus:outline-none focus:border-brand-blue/50"
                 >
-                  <option value="English" className="bg-brand-secondaryBg text-brand-textPrimary">English (US)</option>
-                  <option value="Spanish" className="bg-brand-secondaryBg text-brand-textPrimary">Español (ES)</option>
-                  <option value="French" className="bg-brand-secondaryBg text-brand-textPrimary">Français (FR)</option>
-                  <option value="German" className="bg-brand-secondaryBg text-brand-textPrimary">Deutsch (DE)</option>
+                  <option value="English" className="bg-[#070B14]">English (US)</option>
+                  <option value="Spanish" className="bg-[#070B14]">Español (ES)</option>
+                  <option value="French" className="bg-[#070B14]">Français (FR)</option>
+                  <option value="German" className="bg-[#070B14]">Deutsch (DE)</option>
                 </select>
               </div>
             </div>
@@ -207,7 +207,7 @@ export const SettingsPage: React.FC = () => {
             initial={{ opacity: 0, y: 50, x: '-50%' }}
             animate={{ opacity: 1, y: 0, x: '-50%' }}
             exit={{ opacity: 0, y: 20, x: '-50%' }}
-            className="fixed bottom-6 left-1/2 rounded-full glass border border-brand-blue/20 bg-brand-blue/10 px-6 py-2.5 text-xs text-brand-blue font-semibold flex items-center gap-2 shadow-2xl z-55"
+            className="fixed bottom-6 left-1/2 rounded-full glass border border-brand-cyan/20 bg-brand-cyan/10 px-6 py-2.5 text-xs text-brand-cyan font-semibold flex items-center gap-2 shadow-2xl z-55"
           >
             <CheckCircle size={14} /> {toastText}
           </motion.div>

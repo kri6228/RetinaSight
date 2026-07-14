@@ -357,17 +357,17 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({ setActiveTab }) =>
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ type: 'spring', damping: 20 }}
-              className="fixed top-0 bottom-0 right-0 w-full sm:w-[480px] bg-brand-navy border-l border-brand-textSecondary/15 z-50 p-6 flex flex-col justify-between shadow-2xl overflow-y-auto"
+              className="fixed top-0 bottom-0 right-0 w-full sm:w-[480px] bg-[#070B14] border-l border-white/10 z-50 p-6 flex flex-col justify-between shadow-2xl overflow-y-auto"
             >
               <div>
-                <div className="flex items-center justify-between pb-4 border-b border-brand-textSecondary/15 mb-6">
+                <div className="flex items-center justify-between pb-4 border-b border-white/10 mb-6">
                   <div>
-                    <h3 className="text-lg font-display font-semibold text-brand-textPrimary">AI Quick Summary</h3>
+                    <h3 className="text-lg font-display font-semibold text-white">AI Quick Summary</h3>
                     <p className="text-xs text-brand-textSecondary">ID: {selectedQuickView.id}</p>
                   </div>
                   <button 
                     onClick={() => setSelectedQuickView(null)}
-                    className="p-1 rounded-lg text-brand-textSecondary hover:bg-brand-secondaryBg/40 border border-brand-textSecondary/15"
+                    className="p-1 rounded-lg text-brand-textSecondary hover:bg-white/5 border border-white/5"
                   >
                     <X size={18} />
                   </button>

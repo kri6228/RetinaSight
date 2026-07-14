@@ -39,7 +39,7 @@ export const Navbar: React.FC = () => {
           className={`flex items-center justify-between w-full max-w-6xl rounded-full px-6 transition-all duration-500 border ${
             scrolled
               ? 'py-1.5 bg-brand-navy/60 border-brand-blue/20 shadow-[0_0_20px_rgba(37,99,235,0.15)] backdrop-blur-md'
-              : 'py-2 bg-transparent border-brand-textSecondary/10 backdrop-blur-sm'
+              : 'py-2 bg-transparent border-white/5 backdrop-blur-sm'
           }`}
         >
           {/* Logo */}
@@ -80,7 +80,7 @@ export const Navbar: React.FC = () => {
           {/* Mobile Menu Trigger */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden flex items-center justify-center p-2 text-brand-textSecondary hover:text-brand-textPrimary rounded-full border border-brand-textSecondary/15 bg-brand-secondaryBg/40 hover:bg-brand-secondaryBg/85 transition-colors"
+            className="md:hidden flex items-center justify-center p-2 text-brand-textSecondary hover:text-brand-textPrimary rounded-full border border-white/5 bg-white/5 hover:bg-white/10 transition-colors"
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
