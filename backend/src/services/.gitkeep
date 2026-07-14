@@ -1,0 +1,2 @@
+# This directory will contain reusable service modules (e.g., mlService, emailService).
+# Services encapsulate business logic and are consumed by controllers.

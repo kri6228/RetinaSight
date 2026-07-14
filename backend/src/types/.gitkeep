@@ -1,0 +1,2 @@
+# This directory will contain shared TypeScript interfaces, enums, and type definitions.
+# Example: ApiResponse<T>, UserRole, PaginatedResult<T>
