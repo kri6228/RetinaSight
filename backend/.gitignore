@@ -45,3 +45,5 @@ Desktop.ini
 
 # TypeScript cache
 *.tsbuildinfo
+
+/src/generated/prisma

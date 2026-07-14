@@ -1,0 +1,386 @@
+// =============================================================================
+// RetinaSight — Prisma Schema
+// Phase 2: Complete Database Schema
+// =============================================================================
+// Configuration Notes (Prisma 7):
+//   • generator provider = "prisma-client" (Rust-free, new default in Prisma 7)
+//   • output is required in Prisma 7 (custom path instead of node_modules)
+//   • engine: "classic" is set in prisma.config.ts (traditional query engine)
+//   • Import PrismaClient from './generated/prisma' in application code
+// =============================================================================
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// =============================================================================
+// ENUMS
+// =============================================================================
+
+enum OrganizationType {
+  HOSPITAL
+  CLINIC
+}
+
+enum OrganizationStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+enum UserRole {
+  SUPER_ADMIN
+  HOSPITAL_ADMIN
+  DOCTOR
+  LAB_ASSISTANT
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+enum PatientGender {
+  MALE
+  FEMALE
+  OTHER
+  PREFER_NOT_TO_SAY
+}
+
+enum CaseStatus {
+  PENDING
+  ASSIGNED
+  PREDICTED
+  REVIEWED
+  COMPLETED
+  CANCELLED
+}
+
+enum MedicalImageType {
+  RAW
+  PREPROCESSED
+  GRADCAM
+}
+
+enum ReviewStatus {
+  PENDING
+  REVIEWED
+}
+
+/// Audit actions covering all significant platform events.
+/// Business-rule enforcement (e.g. WHO can perform each action)
+/// is deferred to Phase 3 service layer.
+enum AuditAction {
+  // Authentication
+  USER_LOGIN
+  USER_LOGOUT
+  USER_LOGIN_FAILED
+
+  // Organization lifecycle
+  ORGANIZATION_CREATED
+  ORGANIZATION_UPDATED
+  ORGANIZATION_STATUS_CHANGED
+
+  // User lifecycle
+  USER_CREATED
+  USER_UPDATED
+  USER_STATUS_CHANGED
+  USER_PASSWORD_CHANGED
+
+  // Patient lifecycle
+  PATIENT_CREATED
+  PATIENT_UPDATED
+
+  // Case lifecycle
+  CASE_CREATED
+  CASE_ASSIGNED
+  CASE_STATUS_CHANGED
+  CASE_COMPLETED
+  CASE_CANCELLED
+
+  // Image lifecycle
+  IMAGE_UPLOADED
+
+  // Prediction lifecycle
+  PREDICTION_GENERATED
+
+  // Review lifecycle
+  REVIEW_SUBMITTED
+
+  // System
+  SYSTEM_EVENT
+}
+
+// =============================================================================
+// MODELS
+// =============================================================================
+
+/// Organization — Hospital or Clinic.
+/// SUPER_ADMIN manages organizations. All other roles belong to one org.
+model Organization {
+  id     String             @id @default(uuid()) @db.Uuid
+  name   String
+  type   OrganizationType
+  status OrganizationStatus @default(ACTIVE)
+
+  // Contact & location (all optional — not all orgs will have all details initially)
+  address    String?
+  city       String?
+  state      String?
+  country    String?
+  postalCode String? @map("postal_code")
+  phone      String?
+  email      String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  users     User[]
+  patients  Patient[]
+  cases     PatientCase[]
+  auditLogs AuditLog[]
+
+  @@index([status])
+  @@index([type])
+  @@map("organizations")
+}
+
+/// User — single table for all roles (SUPER_ADMIN, HOSPITAL_ADMIN, DOCTOR, LAB_ASSISTANT).
+///
+/// Business constraint NOT enforceable in Prisma schema alone:
+///   • SUPER_ADMIN MUST have organizationId = null
+///   • HOSPITAL_ADMIN / DOCTOR / LAB_ASSISTANT MUST have organizationId set
+/// These constraints are documented here and will be enforced in Phase 3
+/// user-creation services and registration endpoints.
+/// The seed script correctly creates SUPER_ADMIN with organizationId = null.
+model User {
+  id             String     @id @default(uuid()) @db.Uuid
+  organizationId String?    @map("organization_id") @db.Uuid
+  firstName      String     @map("first_name")
+  lastName       String     @map("last_name")
+  email          String     @unique
+  passwordHash   String     @map("password_hash")
+  role           UserRole
+  status         UserStatus @default(ACTIVE)
+  lastLoginAt    DateTime?  @map("last_login_at")
+  createdAt      DateTime   @default(now()) @map("created_at")
+  updatedAt      DateTime   @updatedAt @map("updated_at")
+
+  // Relations
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  // Cases this user created (typically LAB_ASSISTANT or DOCTOR)
+  createdCases PatientCase[] @relation("CaseCreator")
+
+  // Cases assigned to this user (DOCTOR only — enforced in services)
+  assignedCases PatientCase[] @relation("AssignedDoctor")
+
+  // Predictions initiated by this user (DOCTOR only — enforced in services)
+  initiatedPredictions Prediction[] @relation("PredictionInitiator")
+
+  // Reviews authored by this user (DOCTOR only — enforced in services)
+  doctorReviews DoctorReview[] @relation("ReviewDoctor")
+
+  // Images uploaded by this user
+  uploadedImages MedicalImage[] @relation("ImageUploader")
+
+  // Audit log entries where this user is the actor
+  auditLogs AuditLog[] @relation("AuditActor")
+
+  @@index([organizationId])
+  @@index([role])
+  @@index([status])
+  @@index([email])
+  @@map("users")
+}
+
+/// Patient — belongs to an Organization, not to a specific doctor.
+/// A patient may have multiple cases over time, treated by different doctors.
+/// patientCode is unique per organization (not globally).
+model Patient {
+  id             String         @id @default(uuid()) @db.Uuid
+  organizationId String         @map("organization_id") @db.Uuid
+  patientCode    String         @map("patient_code")
+  firstName      String         @map("first_name")
+  lastName       String         @map("last_name")
+  dateOfBirth    DateTime?      @map("date_of_birth") @db.Date
+  gender         PatientGender?
+  phone          String?
+  email          String?
+  address        String?
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+
+  // Relations
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  cases        PatientCase[]
+
+  /// patientCode is unique within an organization (not globally)
+  @@unique([organizationId, patientCode])
+  @@index([organizationId])
+  @@index([patientCode])
+  @@map("patients")
+}
+
+/// PatientCase — the central workflow entity.
+/// Named PatientCase to avoid conflict with the SQL reserved word "case".
+/// Maps to table name "patient_cases".
+///
+/// Delete behavior rationale:
+///   • Organization/Patient deletion is Restricted — prevents accidental loss of case history.
+///   • Creator/AssignedDoctor deletion sets to null — preserves case history even if user is removed.
+model PatientCase {
+  id               String     @id @default(uuid()) @db.Uuid
+  organizationId   String     @map("organization_id") @db.Uuid
+  patientId        String     @map("patient_id") @db.Uuid
+  createdById      String?    @map("created_by_id") @db.Uuid
+  assignedDoctorId String?    @map("assigned_doctor_id") @db.Uuid
+  status           CaseStatus @default(PENDING)
+  clinicalReason   String?    @map("clinical_reason")
+  notes            String?
+  completedAt      DateTime?  @map("completed_at")
+  createdAt        DateTime   @default(now()) @map("created_at")
+  updatedAt        DateTime   @updatedAt @map("updated_at")
+
+  // Relations
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  patient        Patient        @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  createdBy      User?          @relation("CaseCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  assignedDoctor User?          @relation("AssignedDoctor", fields: [assignedDoctorId], references: [id], onDelete: SetNull)
+  medicalImages  MedicalImage[]
+  prediction     Prediction?
+  doctorReview   DoctorReview?
+  // Note: AuditLogs for this case are queried via AuditLog.entityId (application-side filter)
+
+  @@index([organizationId])
+  @@index([patientId])
+  @@index([assignedDoctorId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("patient_cases")
+}
+
+/// MedicalImage — binary retinal image stored directly in PostgreSQL as BYTEA.
+/// Supports RAW, PREPROCESSED, and GRADCAM types.
+///
+/// Uniqueness: one image per type per case (e.g. one RAW, one PREPROCESSED, one GRADCAM).
+/// This enforces the expected pipeline flow without over-complicating the schema.
+///
+/// Delete behavior: Restrict — image deletion must be explicit, not cascaded from case.
+/// This protects medical evidence. Images should be deactivated via case status, not deleted.
+model MedicalImage {
+  id           String           @id @default(uuid()) @db.Uuid
+  caseId       String           @map("case_id") @db.Uuid
+  uploadedById String?          @map("uploaded_by_id") @db.Uuid
+  type         MedicalImageType
+  /// Binary image data stored as BYTEA in PostgreSQL
+  data         Bytes
+  mimeType     String           @map("mime_type")
+  fileName     String           @map("file_name")
+  /// File size in bytes (max 10 MB enforced in Phase 3 upload service)
+  fileSize     Int              @map("file_size")
+  createdAt    DateTime         @default(now()) @map("created_at")
+
+  // Relations
+  case       PatientCase @relation(fields: [caseId], references: [id], onDelete: Restrict)
+  uploadedBy User?       @relation("ImageUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  /// One image per type per case
+  @@unique([caseId, type])
+  @@index([caseId])
+  @@index([type])
+  @@map("medical_images")
+}
+
+/// Prediction — stores the ML model output for a case.
+///
+/// Design decision: ONE prediction per case (enforced by @unique on caseId).
+/// Rationale: the current college-project workflow is linear (one pass through the ML pipeline).
+/// If prediction history is needed in the future, this constraint can be relaxed by removing
+/// the @unique and adding version/iteration tracking.
+///
+/// probabilities is stored as JSONB (Prisma Json type) to avoid five separate float columns.
+/// Example: { "No_DR": 0.05, "Mild": 0.08, "Moderate": 0.87, "Severe": 0, "Proliferate_DR": 0 }
+model Prediction {
+  id             String   @id @default(uuid()) @db.Uuid
+  caseId         String   @unique @map("case_id") @db.Uuid
+  initiatedById  String?  @map("initiated_by_id") @db.Uuid
+  predictedClass Int      @map("predicted_class")
+  prediction     String
+  confidence     Float
+  /// JSONB: per-class probability map from the ML model
+  probabilities  Json
+  modelVersion   String   @map("model_version")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  // Relations
+  case        PatientCase @relation(fields: [caseId], references: [id], onDelete: Restrict)
+  initiatedBy User?       @relation("PredictionInitiator", fields: [initiatedById], references: [id], onDelete: SetNull)
+
+  @@index([caseId])
+  @@map("predictions")
+}
+
+/// DoctorReview — the doctor's clinical assessment of a case.
+/// Separate from the AI prediction — the review represents the doctor's professional judgment.
+///
+/// Design decision: ONE review per case (enforced by @unique on caseId).
+/// Rationale: the workflow expects a single final clinical review per case.
+model DoctorReview {
+  id         String       @id @default(uuid()) @db.Uuid
+  caseId     String       @unique @map("case_id") @db.Uuid
+  doctorId   String?      @map("doctor_id") @db.Uuid
+  status     ReviewStatus @default(PENDING)
+  assessment String?
+  notes      String?
+  reviewedAt DateTime?    @map("reviewed_at")
+  createdAt  DateTime     @default(now()) @map("created_at")
+  updatedAt  DateTime     @updatedAt @map("updated_at")
+
+  // Relations
+  case   PatientCase @relation(fields: [caseId], references: [id], onDelete: Restrict)
+  doctor User?       @relation("ReviewDoctor", fields: [doctorId], references: [id], onDelete: SetNull)
+
+  @@index([caseId])
+  @@index([doctorId])
+  @@index([status])
+  @@map("doctor_reviews")
+}
+
+/// AuditLog — immutable record of significant platform events.
+/// Audit logs are never deleted (no cascade, no onDelete).
+/// organizationId and actorId are nullable for system-level / SUPER_ADMIN actions.
+/// metadata is a JSONB field for additional structured context.
+model AuditLog {
+  id             String      @id @default(uuid()) @db.Uuid
+  organizationId String?     @map("organization_id") @db.Uuid
+  actorId        String?     @map("actor_id") @db.Uuid
+  action         AuditAction
+  /// Type of entity affected (e.g. "User", "PatientCase", "Prediction")
+  entityType     String      @map("entity_type")
+  /// UUID of the affected entity (stored as string for flexibility)
+  entityId       String      @map("entity_id")
+  /// Additional structured context (IP address, old/new values, etc.)
+  metadata       Json?
+  createdAt      DateTime    @default(now()) @map("created_at")
+
+  // Relations (NoAction — audit logs must never be deleted by cascade)
+  // NOTE: entityId is a plain String (not a typed FK) because the entity can be any table.
+  // Querying audit logs by entityId is done application-side via filtering.
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: NoAction)
+  actor        User?         @relation("AuditActor", fields: [actorId], references: [id], onDelete: NoAction)
+
+  @@index([organizationId])
+  @@index([actorId])
+  @@index([action])
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
