@@ -1,0 +1,48 @@
+project:
+  seed: 42
+  num_classes: 5
+  class_names: ["No_DR", "Mild", "Moderate", "Severe", "Proliferate_DR"]
+
+data:
+  train_csv: "data/splits/train_split.csv"
+  val_csv: "data/splits/val_split.csv"
+  processed_images_dir: "data/processed/train"
+  image_size: 224
+  batch_size: 16
+  num_workers: 0
+  pin_memory: true
+
+model:
+  name: "efficientnet_b0"
+  pretrained: true
+  freeze_backbone: false
+  dropout: 0.3
+
+training:
+  epochs: 20
+  learning_rate: 0.0003
+  weight_decay: 0.0001
+  label_smoothing: 0.0
+  use_class_weights: true
+  scheduler:
+    name: "reduce_on_plateau"
+    factor: 0.5
+    patience: 3
+    min_lr: 0.000001
+  early_stopping_patience: 7
+  device: "auto"
+
+augmentation:
+  horizontal_flip_probability: 0.5
+  vertical_flip_probability: 0.5
+  rotation_degrees: 15
+  color_jitter:
+    brightness: 0.1
+    contrast: 0.1
+    saturation: 0.05
+
+paths:
+  checkpoint_dir: "checkpoints/baseline"
+  best_checkpoint: "checkpoints/best_model/efficientnet_b0_best.pt"
+  training_output_dir: "outputs/training"
+  evaluation_output_dir: "outputs/evaluation"

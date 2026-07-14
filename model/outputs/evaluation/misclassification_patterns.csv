@@ -1,0 +1,16 @@
+true_class_name,predicted_class_name,confusion_pair,count
+Moderate,Mild,Moderate to Mild,21
+Moderate,Severe,Moderate to Severe,21
+Mild,Moderate,Mild to Moderate,17
+Proliferative DR,Moderate,Proliferative DR to Moderate,16
+Severe,Moderate,Severe to Moderate,12
+No DR,Mild,No DR to Mild,12
+Moderate,Proliferative DR,Moderate to Proliferative DR,10
+Mild,No DR,Mild to No DR,8
+Proliferative DR,Severe,Proliferative DR to Severe,7
+Proliferative DR,Mild,Proliferative DR to Mild,6
+No DR,Moderate,No DR to Moderate,3
+Severe,Proliferative DR,Severe to Proliferative DR,3
+Moderate,No DR,Moderate to No DR,2
+Mild,Severe,Mild to Severe,1
+Mild,Proliferative DR,Mild to Proliferative DR,1
