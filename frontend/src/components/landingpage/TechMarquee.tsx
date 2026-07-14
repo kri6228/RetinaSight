@@ -54,7 +54,7 @@ export const TechMarquee: React.FC = () => {
           direction="left"
           pauseOnHover={true}
           gradient={true}
-          gradientColor="#0B1120"
+          gradientColor="#F8FAFC"
           gradientWidth={100}
           className="py-1"
         >
@@ -78,7 +78,7 @@ export const TechMarquee: React.FC = () => {
           direction="right"
           pauseOnHover={true}
           gradient={true}
-          gradientColor="#0B1120"
+          gradientColor="#F8FAFC"
           gradientWidth={100}
           className="py-1"
         >

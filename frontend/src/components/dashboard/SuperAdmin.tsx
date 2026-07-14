@@ -534,26 +534,26 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({ active
                 value={logSearch}
                 onChange={(e) => setLogSearch(e.target.value)}
                 placeholder="Search audit trail logs by description, clinician, diagnostic code..."
-                className="w-full h-10 rounded-xl bg-white/5 border border-white/10 pl-10 pr-4 text-xs text-white placeholder-brand-textSecondary focus:outline-none focus:border-brand-blue/50"
+                className="w-full h-10 rounded-xl bg-brand-secondaryBg border border-brand-textSecondary/15 pl-10 pr-4 text-xs text-brand-textPrimary placeholder-brand-textSecondary focus:outline-none focus:border-brand-blue/50"
               />
             </div>
             
             <select
               value={logFilter}
               onChange={(e) => setLogFilter(e.target.value)}
-              className="w-full h-10 rounded-xl bg-white/5 border border-white/10 px-3 text-xs text-white focus:outline-none focus:border-brand-blue/50 cursor-pointer"
+              className="w-full h-10 rounded-xl bg-brand-secondaryBg border border-brand-textSecondary/15 px-3 text-xs text-brand-textPrimary focus:outline-none focus:border-brand-blue/50 cursor-pointer"
             >
-              <option value="All" className="bg-[#070B14]">All Classifications</option>
-              <option value="Auth" className="bg-[#070B14]">Auth events</option>
-              <option value="Prediction" className="bg-[#070B14]">AI Predictions</option>
-              <option value="Audit" className="bg-[#070B14]">Administrative Audit</option>
-              <option value="Error" className="bg-[#070B14]">System Error Warnings</option>
+              <option value="All" className="bg-brand-secondaryBg text-brand-textPrimary">All Classifications</option>
+              <option value="Auth" className="bg-brand-secondaryBg text-brand-textPrimary">Auth events</option>
+              <option value="Prediction" className="bg-brand-secondaryBg text-brand-textPrimary">AI Predictions</option>
+              <option value="Audit" className="bg-brand-secondaryBg text-brand-textPrimary">Administrative Audit</option>
+              <option value="Error" className="bg-brand-secondaryBg text-brand-textPrimary">System Error Warnings</option>
             </select>
           </div>
 
           {/* Logs Audit trail display */}
-          <div className="glass bg-black/40 border border-white/5 rounded-2xl p-5 shadow-inner">
-            <div className="space-y-3 max-h-[440px] overflow-y-auto font-mono text-[11px] leading-relaxed text-[#A0AEC0] pr-2">
+          <div className="glass bg-brand-secondaryBg/20 border border-brand-textSecondary/15 rounded-2xl p-5 shadow-inner">
+            <div className="space-y-3 max-h-[440px] overflow-y-auto font-mono text-[11px] leading-relaxed text-brand-textSecondary pr-2">
               {filteredLogs.map((log) => {
                 let catColor = 'text-brand-cyan bg-brand-cyan/15 border-brand-cyan/20';
                 if (log.category === 'Auth') catColor = 'text-brand-blue bg-brand-blue/15 border-brand-blue/20';

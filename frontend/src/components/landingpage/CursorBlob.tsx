@@ -34,7 +34,7 @@ export const CursorBlob: React.FC = () => {
         x: smoothX,
         y: smoothY,
       }}
-      className="pointer-events-none fixed left-0 top-0 z-40 h-[300px] w-[300px] rounded-full bg-gradient-to-r from-brand-blue/20 via-brand-purple/20 to-brand-cyan/20 opacity-70 blur-[80px]"
+      className="pointer-events-none fixed left-0 top-0 z-40 h-[300px] w-[300px] rounded-full bg-gradient-to-r from-brand-blue/15 via-brand-purple/15 to-brand-cyan/15 opacity-30 blur-[80px]"
     />
   );
 };

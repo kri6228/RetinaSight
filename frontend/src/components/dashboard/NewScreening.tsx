@@ -394,11 +394,11 @@ export const NewScreening: React.FC = () => {
                       <select
                         value={gender}
                         onChange={(e: any) => setGender(e.target.value)}
-                        className="w-full h-10 rounded-xl bg-white/5 border border-white/10 px-3 text-xs text-white focus:outline-none focus:border-brand-blue/50 focus:bg-[#070B14] transition-all"
+                        className="w-full h-10 rounded-xl bg-brand-secondaryBg border border-brand-textSecondary/15 px-3 text-xs text-brand-textPrimary focus:outline-none focus:border-brand-blue/50 transition-all"
                       >
-                        <option value="Male" className="bg-[#070B14]">Male</option>
-                        <option value="Female" className="bg-[#070B14]">Female</option>
-                        <option value="Other" className="bg-[#070B14]">Other</option>
+                        <option value="Male" className="bg-brand-secondaryBg text-brand-textPrimary">Male</option>
+                        <option value="Female" className="bg-brand-secondaryBg text-brand-textPrimary">Female</option>
+                        <option value="Other" className="bg-brand-secondaryBg text-brand-textPrimary">Other</option>
                       </select>
                     </div>
                   </div>
@@ -412,8 +412,8 @@ export const NewScreening: React.FC = () => {
                           onClick={() => setEye('Left')}
                           className={`flex-1 h-10 rounded-xl text-xs font-semibold border transition-all ${
                             eye === 'Left' 
-                              ? 'bg-brand-blue/15 border-brand-blue text-white shadow-sm' 
-                              : 'bg-white/5 border-white/10 text-brand-textSecondary hover:text-white'
+                              ? 'bg-brand-blue/10 border-brand-blue text-brand-textPrimary shadow-sm' 
+                              : 'bg-brand-secondaryBg/40 border-brand-textSecondary/15 text-brand-textSecondary hover:text-brand-textPrimary'
                           }`}
                         >
                           OS (Left Eye)
@@ -423,8 +423,8 @@ export const NewScreening: React.FC = () => {
                           onClick={() => setEye('Right')}
                           className={`flex-1 h-10 rounded-xl text-xs font-semibold border transition-all ${
                             eye === 'Right' 
-                              ? 'bg-brand-blue/15 border-brand-blue text-white shadow-sm' 
-                              : 'bg-white/5 border-white/10 text-brand-textSecondary hover:text-white'
+                              ? 'bg-brand-blue/10 border-brand-blue text-brand-textPrimary shadow-sm' 
+                              : 'bg-brand-secondaryBg/40 border-brand-textSecondary/15 text-brand-textSecondary hover:text-brand-textPrimary'
                           }`}
                         >
                           OD (Right Eye)
@@ -757,7 +757,7 @@ export const NewScreening: React.FC = () => {
                       value={clinicalNotes}
                       onChange={(e) => setClinicalNotes(e.target.value)}
                       placeholder="Add clinical decisions, override reasons, or special diagnostic findings..."
-                      className="w-full rounded-xl bg-[#070B14] border border-white/10 p-2.5 text-xs text-white placeholder-brand-textSecondary focus:outline-none focus:border-brand-blue/50 transition-all resize-none"
+                      className="w-full rounded-xl bg-brand-secondaryBg border border-brand-textSecondary/15 p-2.5 text-xs text-brand-textPrimary placeholder:text-brand-textSecondary focus:outline-none focus:border-brand-blue/50 transition-all resize-none"
                     />
                   </div>
 

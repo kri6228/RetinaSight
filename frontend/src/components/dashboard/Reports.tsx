@@ -76,14 +76,14 @@ export const Reports: React.FC = () => {
           <select
             value={selectedPrediction}
             onChange={(e) => setSelectedPrediction(e.target.value)}
-            className="w-full h-10 rounded-xl bg-white/5 border border-white/10 pl-10 pr-3 text-xs text-white focus:outline-none focus:border-brand-blue/50 focus:bg-[#070B14] transition-all cursor-pointer appearance-none"
+            className="w-full h-10 rounded-xl bg-brand-secondaryBg border border-brand-textSecondary/15 pl-10 pr-3 text-xs text-brand-textPrimary focus:outline-none focus:border-brand-blue/50 transition-all cursor-pointer appearance-none"
           >
-            <option value="All" className="bg-[#070B14]">All Classifications</option>
-            <option value="No DR" className="bg-[#070B14]">No DR</option>
-            <option value="Mild" className="bg-[#070B14]">Mild DR</option>
-            <option value="Moderate" className="bg-[#070B14]">Moderate DR</option>
-            <option value="Severe" className="bg-[#070B14]">Severe DR</option>
-            <option value="Proliferative" className="bg-[#070B14]">Proliferative DR</option>
+            <option value="All" className="bg-brand-secondaryBg text-brand-textPrimary">All Classifications</option>
+            <option value="No DR" className="bg-brand-secondaryBg text-brand-textPrimary">No DR</option>
+            <option value="Mild" className="bg-brand-secondaryBg text-brand-textPrimary">Mild DR</option>
+            <option value="Moderate" className="bg-brand-secondaryBg text-brand-textPrimary">Moderate DR</option>
+            <option value="Severe" className="bg-brand-secondaryBg text-brand-textPrimary">Severe DR</option>
+            <option value="Proliferative" className="bg-brand-secondaryBg text-brand-textPrimary">Proliferative DR</option>
           </select>
         </div>
 
@@ -320,7 +320,7 @@ export const Reports: React.FC = () => {
                         value={shareEmail}
                         onChange={(e) => setShareEmail(e.target.value)}
                         placeholder="doctor@hospital.org"
-                        className="w-full h-10 rounded-xl bg-[#070B14] border border-white/10 pl-9 pr-4 text-xs text-white focus:outline-none focus:border-brand-blue/50"
+                        className="w-full h-10 rounded-xl bg-brand-secondaryBg border border-brand-textSecondary/15 pl-9 pr-4 text-xs text-brand-textPrimary focus:outline-none focus:border-brand-blue/50"
                       />
                     </div>
                   </div>

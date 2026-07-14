@@ -103,13 +103,13 @@ export const PatientManagement: React.FC = () => {
           <select
             value={selectedStatus}
             onChange={(e) => setSelectedStatus(e.target.value)}
-            className="w-full h-10 rounded-xl bg-white/5 border border-white/10 pl-10 pr-3 text-xs text-white focus:outline-none focus:border-brand-blue/50 focus:bg-[#070B14] transition-all cursor-pointer appearance-none"
+            className="w-full h-10 rounded-xl bg-brand-secondaryBg border border-brand-textSecondary/15 pl-10 pr-3 text-xs text-brand-textPrimary focus:outline-none focus:border-brand-blue/50 transition-all cursor-pointer appearance-none"
           >
-            <option value="All" className="bg-[#070B14]">All Health Statuses</option>
-            <option value="Healthy" className="bg-[#070B14]">Healthy</option>
-            <option value="Monitoring" className="bg-[#070B14]">Monitoring</option>
-            <option value="Requires Treatment" className="bg-[#070B14]">Requires Treatment</option>
-            <option value="Urgent Care" className="bg-[#070B14]">Urgent Care</option>
+            <option value="All" className="bg-brand-secondaryBg text-brand-textPrimary">All Health Statuses</option>
+            <option value="Healthy" className="bg-brand-secondaryBg text-brand-textPrimary">Healthy</option>
+            <option value="Monitoring" className="bg-brand-secondaryBg text-brand-textPrimary">Monitoring</option>
+            <option value="Requires Treatment" className="bg-brand-secondaryBg text-brand-textPrimary">Requires Treatment</option>
+            <option value="Urgent Care" className="bg-brand-secondaryBg text-brand-textPrimary">Urgent Care</option>
           </select>
         </div>
 
@@ -186,25 +186,25 @@ export const PatientManagement: React.FC = () => {
               className="fixed inset-0 bg-black z-50 backdrop-blur-sm"
             />
             {/* Drawer */}
-            <motion.div
+             <motion.div
               initial={{ x: '100%' }}
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ type: 'spring', damping: 20 }}
-              className="fixed top-0 bottom-0 right-0 w-full sm:w-[540px] bg-[#070B14] border-l border-white/10 z-50 p-6 flex flex-col justify-between shadow-2xl overflow-y-auto"
+              className="fixed top-0 bottom-0 right-0 w-full sm:w-[540px] bg-brand-navy border-l border-brand-textSecondary/15 z-50 p-6 flex flex-col justify-between shadow-2xl overflow-y-auto"
             >
               <div>
-                <div className="flex items-center justify-between pb-4 border-b border-white/10 mb-6">
+                <div className="flex items-center justify-between pb-4 border-b border-brand-textSecondary/15 mb-6">
                   <div className="flex items-center gap-2">
                     <ClipboardList className="text-brand-cyan" size={20} />
                     <div>
-                      <h3 className="text-lg font-display font-semibold text-white">Ocular Patient Registry</h3>
+                      <h3 className="text-lg font-display font-semibold text-brand-textPrimary">Ocular Patient Registry</h3>
                       <p className="text-xs text-brand-textSecondary">ID Code: {selectedPatient.id}</p>
                     </div>
                   </div>
                   <button 
                     onClick={() => setSelectedPatient(null)}
-                    className="p-1 rounded-lg text-brand-textSecondary hover:bg-white/5 border border-white/5"
+                    className="p-1 rounded-lg text-brand-textSecondary hover:bg-brand-secondaryBg/40 border border-brand-textSecondary/15"
                   >
                     <X size={18} />
                   </button>

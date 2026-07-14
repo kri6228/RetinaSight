@@ -8,16 +8,16 @@ export default {
     extend: {
       colors: {
         brand: {
-          navy: '#0B1120',
-          secondaryBg: '#111827',
-          blue: '#2563EB',
-          cyan: '#06B6D4',
-          purple: '#8B5CF6',
-          success: '#10B981',
-          warning: '#F59E0B',
-          danger: '#EF4444',
-          textPrimary: '#F8FAFC',
-          textSecondary: '#94A3B8',
+          navy: 'var(--brand-navy)',
+          secondaryBg: 'var(--brand-secondaryBg)',
+          blue: 'var(--brand-blue)',
+          cyan: 'var(--brand-cyan)',
+          purple: 'var(--brand-purple)',
+          success: 'var(--brand-success)',
+          warning: 'var(--brand-warning)',
+          danger: 'var(--brand-danger)',
+          textPrimary: 'var(--brand-textPrimary)',
+          textSecondary: 'var(--brand-textSecondary)',
         }
       },
       fontFamily: {
@@ -26,7 +26,7 @@ export default {
         mono: ['JetBrains Mono', 'monospace'],
       },
       backgroundImage: {
-        'grid-pattern': "linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.05) 1px, transparent 1px)",
+        'grid-pattern': "linear-gradient(to right, var(--grid-color) 1px, transparent 1px), linear-gradient(to bottom, var(--grid-color) 1px, transparent 1px)",
       },
       animation: {
         'pulse-slow': 'pulse 8s cubic-bezier(0.4, 0, 0.6, 1) infinite',

@@ -36,7 +36,7 @@ export const RetinaScanHUD: React.FC = () => {
       </div>
 
       {/* Animated SVG Retina HUD Scanning Interface (Enlarged) */}
-      <div className="relative w-full max-w-[340px] aspect-square mx-auto lg:mx-0 flex items-center justify-center rounded-2xl bg-white/[0.01] border border-white/5 shadow-2xl p-4 backdrop-blur-sm overflow-hidden">
+      <div className="relative w-full max-w-[340px] aspect-square mx-auto lg:mx-0 flex items-center justify-center rounded-2xl bg-brand-secondaryBg/40 border border-brand-textSecondary/15 shadow-sm p-4 backdrop-blur-sm overflow-hidden">
         <div className="absolute inset-0 bg-radial-glow bg-brand-blue/5 opacity-40 pointer-events-none" />
         
         <svg viewBox="0 0 300 300" className="w-full h-full relative z-10">
@@ -73,9 +73,9 @@ export const RetinaScanHUD: React.FC = () => {
             style={{ transformOrigin: '150px 150px' }}
           />
 
-          <circle cx="150" cy="150" r="75" fill="none" stroke="rgba(255,255,255,0.03)" strokeWidth="0.75" />
-          <line x1="150" y1="50" x2="150" y2="250" stroke="rgba(255,255,255,0.04)" strokeWidth="0.75" strokeDasharray="3 3" />
-          <line x1="50" y1="150" x2="250" y2="150" stroke="rgba(255,255,255,0.04)" strokeWidth="0.75" strokeDasharray="3 3" />
+          <circle cx="150" cy="150" r="75" fill="none" stroke="var(--grid-color)" strokeWidth="0.75" />
+          <line x1="150" y1="50" x2="150" y2="250" stroke="var(--grid-color)" strokeWidth="0.75" strokeDasharray="3 3" />
+          <line x1="50" y1="150" x2="250" y2="150" stroke="var(--grid-color)" strokeWidth="0.75" strokeDasharray="3 3" />
 
           <motion.path 
             d="M125,135 Q140,125 150,150 T175,165 M135,160 Q150,168 165,148 T180,135" 
