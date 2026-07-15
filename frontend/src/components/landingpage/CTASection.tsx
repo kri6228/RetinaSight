@@ -1,151 +1,93 @@
-import React, { useState } from 'react';
-import { motion } from 'framer-motion';
-import { Sparkles, ArrowRight, BookOpen } from 'lucide-react';
+import { Link } from 'react-router-dom'
+import { ArrowRight, CheckCircle } from 'lucide-react'
 
-interface BurstParticle {
-  id: number;
-  x: number;
-  y: number;
-  color: string;
-}
-
-export const CTASection: React.FC = () => {
-  const [isHovered, setIsHovered] = useState(false);
-  const [particles, setParticles] = useState<BurstParticle[]>([]);
-
-  // Generate random burst particles on hover trigger
-  const triggerBurst = () => {
-    setIsHovered(true);
-    const count = 10;
-    const newParticles: BurstParticle[] = [];
-    const colors = ['#06B6D4', '#2563EB', '#8B5CF6', '#10B981'];
-
-    for (let i = 0; i < count; i++) {
-      // Calculate random polar coordinates to shoot outwards
-      const angle = Math.random() * Math.PI * 2;
-      const distance = Math.random() * 60 + 40; // distance to travel
-      newParticles.push({
-        id: i,
-        x: Math.cos(angle) * distance,
-        y: Math.sin(angle) * distance,
-        color: colors[Math.floor(Math.random() * colors.length)],
-      });
-    }
-    setParticles(newParticles);
-  };
-
-  const clearBurst = () => {
-    setIsHovered(false);
-    setParticles([]);
-  };
+export default function CTASection() {
+  const points = [
+    'Secure Patient Uploads',
+    'Explainable Model Visuals',
+    'Structured Clinician Sign-off',
+    'Automatic Audit Trails'
+  ]
 
   return (
-    <section id="demo" className="py-32 px-6 relative overflow-hidden">
-      {/* Background backing glows */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[90vw] h-[90vw] max-w-[900px] rounded-full bg-brand-blue/10 blur-[150px] -z-20 pointer-events-none" />
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[70vw] h-[70vw] max-w-[700px] rounded-full bg-brand-purple/5 blur-[120px] -z-20 pointer-events-none" />
+    <section className="bg-primaryNavy text-warmWhite overflow-hidden relative py-20" id="cta-section">
+      
+      {/* Background Retinal Lines Drawing (Right Side) */}
+      <div className="absolute top-0 right-0 bottom-0 left-1/2 pointer-events-none hidden lg:block opacity-15">
+        <svg className="w-full h-full" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">
+          {/* Stylized vascular tree branching */}
+          <path d="M 200 400 Q 180 320 220 260 T 320 180 T 380 90" fill="none" stroke="#72B7C9" strokeWidth="2.5" />
+          <path d="M 220 260 Q 260 210 280 140 T 260 60" fill="none" stroke="#238B8E" strokeWidth="2" />
+          <path d="M 320 180 Q 300 130 330 90" fill="none" stroke="#72B7C9" strokeWidth="1.5" />
+          <path d="M 200 400 Q 150 350 120 300 T 50 220" fill="none" stroke="#72B7C9" strokeWidth="2.5" />
+          <path d="M 120 300 Q 80 250 100 180" fill="none" stroke="#238B8E" strokeWidth="1.5" />
+          
+          <circle cx="200" cy="400" r="120" fill="none" stroke="#72B7C9" strokeWidth="0.5" strokeDasharray="5 15" />
+          <circle cx="200" cy="400" r="260" fill="none" stroke="#238B8E" strokeWidth="0.5" />
+        </svg>
+      </div>
 
-      <div className="w-full max-w-4xl mx-auto text-center relative z-10 glass p-8 sm:p-16 rounded-3xl border-brand-blue/20 bg-gradient-to-b from-brand-secondaryBg/40 to-transparent shadow-[0_30px_70px_rgba(37,99,235,0.06)]">
-        
-        {/* Decorative Badge */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.9 }}
-          whileInView={{ opacity: 1, scale: 1 }}
-          viewport={{ once: true }}
-          className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-blue/10 border border-brand-blue/30 text-brand-cyan text-xs font-mono font-bold tracking-wider uppercase mb-6"
-        >
-          <Sparkles className="w-3.5 h-3.5" />
-          <span>Instant Integration</span>
-        </motion.div>
+      <div className="max-w-7xl mx-auto px-6 relative z-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center text-left">
+          
+          {/* CTA Message panel: Left (7 cols) */}
+          <div className="lg:col-span-7 space-y-6">
+            <h2 className="text-2xl md:text-3xl lg:text-4xl font-extrabold tracking-tight leading-tight text-white">
+              Bring AI-assisted retinal screening into your clinical workflow.
+            </h2>
+            <p className="text-[14px] md:text-[15px] text-paleBlue/75 leading-relaxed max-w-xl">
+              Equip ophthalmologists and technicians with a secure decision-support platform designed to accelerate patient screening, output visual validation indices, and centralize diagnostic tracking.
+            </p>
 
-        {/* Heading */}
-        <motion.h2
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5 }}
-          className="font-display text-3xl sm:text-5xl md:text-6xl font-bold leading-tight text-brand-textPrimary mb-6"
-        >
-          Bring Next-Gen{' '}
-          <span className="bg-gradient-to-r from-brand-blue via-brand-cyan to-brand-purple bg-clip-text text-transparent text-gradient-animate">
-            Retina Diagnostics
-          </span>{' '}
-          to Your Clinic
-        </motion.h2>
+            {/* List checklist points */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2 max-w-lg">
+              {points.map((pt, idx) => (
+                <div key={idx} className="flex items-center gap-2 text-[13px] text-paleBlue/90 font-medium">
+                  <CheckCircle className="w-4 h-4 text-softCyan shrink-0" />
+                  {pt}
+                </div>
+              ))}
+            </div>
 
-        {/* Subtitle */}
-        <motion.p
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5, delay: 0.1 }}
-          className="text-base sm:text-lg text-brand-textSecondary max-w-xl mx-auto mb-10 leading-relaxed"
-        >
-          Optimize client throughput, reduce screening costs, and eliminate diagnostic delays. Get started in minutes.
-        </motion.p>
-
-        {/* Primary Action Trigger Button with Magnetic Particles */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5, delay: 0.2 }}
-          className="flex flex-col sm:flex-row justify-center items-center gap-4 max-w-md mx-auto"
-        >
-          <div className="relative group w-full sm:w-auto">
-            
-            {/* Pulsing button glow */}
-            <div className="absolute inset-0 rounded-full bg-gradient-to-r from-brand-blue to-brand-cyan blur-md opacity-50 group-hover:opacity-100 group-hover:blur-lg transition-all duration-300 -z-10" />
-
-            <button
-              onMouseEnter={triggerBurst}
-              onMouseLeave={clearBurst}
-              className="relative w-full sm:w-auto flex items-center justify-center gap-2.5 px-8 py-4 rounded-full overflow-visible bg-gradient-to-r from-brand-blue to-brand-cyan text-white text-base font-semibold shadow-lg transition-transform duration-300 active:scale-95"
-            >
-              <span>Start Screening Demo</span>
-              <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-
-              {/* Particle Burst Elements */}
-              {isHovered &&
-                particles.map((p) => (
-                  <motion.span
-                    key={p.id}
-                    initial={{ x: 0, y: 0, scale: 0.2, opacity: 0.8 }}
-                    animate={{ x: p.x, y: p.y, scale: [0.8, 1, 0], opacity: 0 }}
-                    transition={{ duration: 0.8, ease: 'easeOut' }}
-                    className="absolute w-2 h-2 rounded-full pointer-events-none"
-                    style={{ backgroundColor: p.color, left: '50%', top: '50%', transform: 'translate(-50%, -50%)' }}
-                  />
-                ))}
-            </button>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 pt-4">
+              <Link
+                to="/authentication?mode=login"
+                className="bg-medicalBlue hover:bg-white hover:text-primaryNavy text-white font-semibold text-center px-8 py-3.5 rounded-lg shadow-sm transition-all duration-200"
+              >
+                Get Started
+              </Link>
+              <a
+                href="#workflow"
+                className="border border-white/20 bg-[#122b42]/60 hover:bg-[#122b42]/95 text-white font-semibold text-center px-8 py-3.5 rounded-lg transition-all duration-200 flex items-center justify-center gap-2"
+              >
+                Explore the Workflow
+                <ArrowRight className="w-4 h-4 text-softCyan" />
+              </a>
+            </div>
           </div>
 
-          <a
-            href="#tech"
-            className="w-full sm:w-auto flex items-center justify-center gap-2 px-8 py-4 rounded-full border border-white/10 hover:border-brand-cyan/40 text-brand-textPrimary font-semibold transition-all hover:bg-white/5"
-          >
-            <BookOpen className="w-4 h-4" />
-            <span>Developer SDK docs</span>
-          </a>
-        </motion.div>
+          {/* Right illustration panel: Right (5 cols - placeholder block for mobile) */}
+          <div className="lg:col-span-5 hidden lg:flex justify-center">
+            {/* Visual credential badge */}
+            <div className="border border-white/10 bg-[#122b42]/65 backdrop-blur-sm rounded-2xl p-6 shadow-md w-full max-w-[320px] space-y-4">
+              <span className="bg-success/20 border border-success/40 text-success text-[10px] uppercase font-bold tracking-widest px-2.5 py-0.5 rounded">
+                HIPAA COMPLIANT
+              </span>
+              <h4 className="text-[14px] font-bold text-white leading-snug">
+                Designed for Medical Enterprise Standards
+              </h4>
+              <p className="text-[11px] text-paleBlue/60 leading-normal">
+                RetinaSight respects patient health information boundaries. Data transmission uses encryption protocols with local clinical sign-off constraints.
+              </p>
+              <div className="h-px bg-white/10 w-full" />
+              <div className="text-[10px] text-paleBlue/40 font-mono">
+                SECURE_HASH: SHA256_RSA2048
+              </div>
+            </div>
+          </div>
 
-        {/* Integration Stats */}
-        <div className="grid grid-cols-3 gap-4 mt-16 pt-8 border-t border-white/5 max-w-lg mx-auto">
-          <div>
-            <span className="block font-mono text-xl sm:text-2xl font-bold text-brand-cyan">100%</span>
-            <span className="text-[10px] text-brand-textSecondary uppercase font-semibold">Client-Side PHI</span>
-          </div>
-          <div>
-            <span className="block font-mono text-xl sm:text-2xl font-bold text-brand-success">API</span>
-            <span className="text-[10px] text-brand-textSecondary uppercase font-semibold">FastAPI Ready</span>
-          </div>
-          <div>
-            <span className="block font-mono text-xl sm:text-2xl font-bold text-brand-purple">Docker</span>
-            <span className="text-[10px] text-brand-textSecondary uppercase font-semibold">Deploy Standard</span>
-          </div>
         </div>
-
       </div>
     </section>
-  );
-};
+  )
+}

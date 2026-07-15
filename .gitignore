@@ -26,4 +26,18 @@ ENV/
 
 # OS-generated files
 .DS_Store
-Thumbs.db
+Thumbs.db
+
+# Node
+node_modules/
+dist/
+*.local
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Misc
+powershell.cmd
+
