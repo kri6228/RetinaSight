@@ -28,6 +28,9 @@ const env = {
   DATABASE_URL: process.env['DATABASE_URL'],
   JWT_SECRET: jwtSecret,
   JWT_EXPIRES_IN: jwtExpiresIn,
+  ML_SERVICE_URL: process.env['ML_SERVICE_URL'] ?? 'http://localhost:8000',
+  ML_PREDICTION_TIMEOUT: parseInt(process.env['ML_PREDICTION_TIMEOUT'] ?? '15000', 10),
+  ML_MODEL_VERSION: process.env['ML_MODEL_VERSION'] ?? 'efficientnet_b0_best.pt',
 } as const;
 
 export type Env = typeof env;

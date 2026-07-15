@@ -56,6 +56,7 @@ enum PatientGender {
 enum CaseStatus {
   PENDING
   ASSIGNED
+  READY_FOR_PREDICTION
   PREDICTED
   REVIEWED
   COMPLETED
@@ -318,6 +319,7 @@ model Prediction {
   /// JSONB: per-class probability map from the ML model
   probabilities  Json
   modelVersion   String   @map("model_version")
+  processingTime Int?     @map("processing_time")
   createdAt      DateTime @default(now()) @map("created_at")
 
   // Relations
@@ -337,10 +339,12 @@ model DoctorReview {
   id         String       @id @default(uuid()) @db.Uuid
   caseId     String       @unique @map("case_id") @db.Uuid
   doctorId   String?      @map("doctor_id") @db.Uuid
-  status     ReviewStatus @default(PENDING)
-  assessment String?
-  notes      String?
-  reviewedAt DateTime?    @map("reviewed_at")
+  status          ReviewStatus @default(PENDING)
+  assessment      String?
+  doctorDiagnosis String?      @map("doctor_diagnosis")
+  agreementWithAI Boolean?     @map("agreement_with_ai")
+  notes           String?
+  reviewedAt      DateTime?    @map("reviewed_at")
   createdAt  DateTime     @default(now()) @map("created_at")
   updatedAt  DateTime     @updatedAt @map("updated_at")
 

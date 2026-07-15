@@ -15,6 +15,12 @@ const errorMiddleware = (
 ): void => {
   const isDev = env.NODE_ENV === 'development';
 
+  // Map Multer file limit errors to 400 Bad Request with descriptive message
+  if (err.name === 'MulterError') {
+    const msg = err.message === 'File too large' ? 'Validation error: Image file size must not exceed 10 MB' : err.message;
+    err = new ApiError(400, msg);
+  }
+
   // Determine status code and operational flag
   const statusCode = err instanceof ApiError ? err.statusCode : 500;
   const isOperational = err instanceof ApiError ? err.isOperational : false;
