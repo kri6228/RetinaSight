@@ -3,6 +3,7 @@ import healthRouter from './health.routes';
 import authRouter from './auth.routes';
 import organizationRouter from './organization.routes';
 import staffRouter from './staff.routes';
+import patientRouter from './patient.routes';
 
 const router = Router();
 
@@ -13,6 +14,7 @@ const router = Router();
 router.use('/health', healthRouter);
 router.use('/auth', authRouter);
 router.use('/organizations', organizationRouter);
+router.use('/patients', patientRouter);
 router.use('/', staffRouter);
 
 export default router;
