@@ -60,3 +60,38 @@ export const getMe = async (
     next(error);
   }
 };
+
+import { registerOrgSchema } from '../validators/auth.validator';
+import { registerOrgWithAdmin } from '../services/auth.service';
+
+/**
+ * Controller to handle organization and administrator self-registration.
+ */
+export const registerOrg = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> => {
+  try {
+    const parseResult = registerOrgSchema.safeParse(req.body);
+
+    if (!parseResult.success) {
+      const messages = parseResult.error.issues.map((issue) => issue.message);
+      res.status(400).json({
+        success: false,
+        message: `Validation error: ${messages.join(', ')}`,
+      });
+      return;
+    }
+
+    const result = await registerOrgWithAdmin(parseResult.data);
+
+    res.status(201).json({
+      success: true,
+      message: 'Organization and administrator account registered successfully. Pending approval.',
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};

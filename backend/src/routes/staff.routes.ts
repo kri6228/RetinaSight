@@ -13,42 +13,42 @@ import {
 } from '../controllers/staff.controller';
 import { authenticate } from '../middleware/auth.middleware';
 import { requireRole } from '../middleware/role.middleware';
+import { requireActiveOrg } from '../middleware/org.middleware';
 
 const router = Router();
+
+// Apply authentication and active organization filters to all staff routes
+router.use(authenticate);
+router.use(requireActiveOrg);
 
 // ── SUPER_ADMIN SCOPED: HOSPITAL ADMIN MANAGEMENT ───────────────────────────
 
 router.post(
   '/organizations/:organizationId/admins',
-  authenticate,
   requireRole('SUPER_ADMIN'),
   createAdmin,
 );
 
 router.get(
   '/organizations/:organizationId/admins',
-  authenticate,
   requireRole('SUPER_ADMIN'),
   listAdmins,
 );
 
 router.get(
   '/organizations/:organizationId/admins/:userId',
-  authenticate,
   requireRole('SUPER_ADMIN'),
   getAdmin,
 );
 
 router.patch(
   '/organizations/:organizationId/admins/:userId',
-  authenticate,
   requireRole('SUPER_ADMIN'),
   updateAdmin,
 );
 
 router.patch(
   '/organizations/:organizationId/admins/:userId/status',
-  authenticate,
   requireRole('SUPER_ADMIN'),
   updateAdminStatus,
 );
@@ -57,35 +57,30 @@ router.patch(
 
 router.post(
   '/staff',
-  authenticate,
   requireRole('HOSPITAL_ADMIN'),
   createStaffMember,
 );
 
 router.get(
   '/staff',
-  authenticate,
   requireRole('HOSPITAL_ADMIN'),
   listStaffMembers,
 );
 
 router.get(
   '/staff/:userId',
-  authenticate,
   requireRole('HOSPITAL_ADMIN'),
   getStaffMember,
 );
 
 router.patch(
   '/staff/:userId',
-  authenticate,
   requireRole('HOSPITAL_ADMIN'),
   updateStaffMember,
 );
 
 router.patch(
   '/staff/:userId/status',
-  authenticate,
   requireRole('HOSPITAL_ADMIN'),
   updateStaffMemberStatus,
 );

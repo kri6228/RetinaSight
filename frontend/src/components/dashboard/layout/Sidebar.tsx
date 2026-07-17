@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard,
   Users,
@@ -30,8 +30,18 @@ export default function Sidebar({
   setMobileOpen
 }: SidebarProps) {
   const location = useLocation()
-  const [role, setRole] = useState<'DOCTOR' | 'HOSPITAL_ADMIN' | 'SUPER_ADMIN'>('HOSPITAL_ADMIN')
+  const navigate = useNavigate()
+  const [role, setRole] = useState<'DOCTOR' | 'LAB_ASSISTANT' | 'HOSPITAL_ADMIN' | 'SUPER_ADMIN'>('HOSPITAL_ADMIN')
   const [name, setName] = useState('Dr. Sarah Jenkins')
+
+  const handleLogout = () => {
+    localStorage.removeItem('retinasight_token')
+    localStorage.removeItem('retinasight_role')
+    localStorage.removeItem('retinasight_name')
+    localStorage.removeItem('retinasight_org_status')
+    localStorage.removeItem('retinasight_pending_org')
+    navigate('/authentication?mode=login')
+  }
 
   // Check role continuously to hot-reload if changed in ProfileSettings
   useEffect(() => {
@@ -50,13 +60,19 @@ export default function Sidebar({
     return () => clearInterval(interval)
   }, [role, name])
 
-  const mainLinks = [
+  const mainLinks: { name: string; path: string; icon: React.ReactNode }[] = [
     { name: 'Overview', path: '/dashboard', icon: <LayoutDashboard className="w-5 h-5" /> },
-    { name: 'Patients', path: '/dashboard/patients', icon: <Users className="w-5 h-5" /> },
-    { name: 'New Screening', path: '/dashboard/new-screening', icon: <FilePlus className="w-5 h-5" /> },
+    { name: 'Patients', path: '/dashboard/patients', icon: <Users className="w-5 h-5" /> }
+  ]
+
+  if (role !== 'HOSPITAL_ADMIN') {
+    mainLinks.push({ name: 'New Screening', path: '/dashboard/new-screening', icon: <FilePlus className="w-5 h-5" /> })
+  }
+
+  mainLinks.push(
     { name: 'Screening History', path: '/dashboard/history', icon: <History className="w-5 h-5" /> },
     { name: 'Reports', path: '/dashboard/reports', icon: <FileText className="w-5 h-5" /> }
-  ]
+  )
 
   const adminLinks = [
     { name: 'Staff Management', path: '/dashboard/staff', icon: <Users className="w-5 h-5" /> },
@@ -79,7 +95,7 @@ export default function Sidebar({
     return location.pathname.startsWith(path)
   }
 
-  const renderNavLinks = (links: typeof mainLinks) => {
+  const renderNavLinks = (links: { name: string; path: string; icon: React.ReactNode }[]) => {
     return (
       <ul className="space-y-1.5 px-3">
         {links.map((link) => {
@@ -197,13 +213,13 @@ export default function Sidebar({
           </div>
 
           {!collapsed && (
-            <Link
-              to="/"
+            <button
+              onClick={handleLogout}
               className="text-paleBlue/40 hover:text-critical p-1.5 rounded hover:bg-white/5 transition-colors"
               title="Logout"
             >
               <LogOut className="w-4 h-4" />
-            </Link>
+            </button>
           )}
         </div>
       </div>

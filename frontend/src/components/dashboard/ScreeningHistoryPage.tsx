@@ -1,44 +1,53 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Search, Filter, ChevronLeft, ChevronRight, ArrowRight } from 'lucide-react'
-import { dbSim, Screening } from './mockData'
+import { Search, Filter, ChevronLeft, ChevronRight, ArrowRight, Loader2 } from 'lucide-react'
+import { api } from '../../lib/api'
 import { SeverityBadge, CaseStatusBadge } from './shared/StatusBadges'
 
 export default function ScreeningHistoryPage() {
   // Simulator State
-  const [screenings, setScreenings] = useState<Screening[]>([])
+  const [screenings, setScreenings] = useState<any[]>([])
+  const [loading, setLoading] = useState(false)
+  const [errorMessage, setErrorMessage] = useState('')
 
   // Filters state
   const [search, setSearch] = useState('')
   const [severityFilter, setSeverityFilter] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
   const [currentPage, setCurrentPage] = useState(1)
+  const [totalPages, setTotalPages] = useState(1)
   const itemsPerPage = 5
 
-  const fetchScreenings = () => {
-    setScreenings(dbSim.getScreenings())
+  const fetchScreenings = async () => {
+    setLoading(true)
+    setErrorMessage('')
+    try {
+      const res = await api.getCases({
+        search: search || undefined,
+        status: statusFilter || undefined,
+        page: currentPage,
+        limit: itemsPerPage
+      })
+      if (res.success && res.data) {
+        setScreenings(res.data.cases || [])
+        setTotalPages(res.data.pagination?.totalPages || 1)
+      }
+    } catch (err: any) {
+      setErrorMessage(err.message || 'Failed to fetch screenings history.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   useEffect(() => {
     fetchScreenings()
-  }, [])
+  }, [currentPage, search, statusFilter])
 
-  // Filtering Logic
-  const filteredScreenings = screenings.filter((s) => {
-    const nameMatch = s.patientName.toLowerCase().includes(search.toLowerCase()) ||
-                      s.patientCode.toLowerCase().includes(search.toLowerCase()) ||
-                      s.id.toLowerCase().includes(search.toLowerCase())
-    
-    const severityMatch = severityFilter ? s.predictedClass === Number(severityFilter) : true
-    const statusMatch = statusFilter ? s.status === statusFilter : true
-
-    return nameMatch && severityMatch && statusMatch
+  // Client-side severity filtering if selected
+  const displayScreenings = screenings.filter((s) => {
+    if (!severityFilter) return true
+    return s.prediction?.predictedClass === Number(severityFilter)
   })
-
-  // Pagination Logic
-  const totalPages = Math.ceil(filteredScreenings.length / itemsPerPage)
-  const startIndex = (currentPage - 1) * itemsPerPage
-  const paginatedScreenings = filteredScreenings.slice(startIndex, startIndex + itemsPerPage)
 
   const handlePageChange = (page: number) => {
     if (page >= 1 && page <= totalPages) {
@@ -119,11 +128,23 @@ export default function ScreeningHistoryPage() {
 
       </div>
 
+      {/* Error Alert */}
+      {errorMessage && (
+        <div className="bg-critical/10 border border-critical/20 text-critical text-[13px] p-3.5 rounded-lg font-medium">
+          {errorMessage}
+        </div>
+      )}
+
       {/* Screenings Data Table Grid */}
-      <div className="bg-white border border-clinicalBorder rounded-lg shadow-sm overflow-hidden">
+      <div className="bg-white border border-clinicalBorder rounded-lg shadow-sm overflow-hidden min-h-[250px] flex flex-col justify-between relative">
         
-        {paginatedScreenings.length === 0 ? (
-          <div className="py-12 text-center text-secondaryText text-[13.5px]">
+        {loading ? (
+          <div className="flex flex-col items-center justify-center py-20 gap-2 text-secondaryText">
+            <Loader2 className="w-8 h-8 animate-spin text-medicalBlue" />
+            <span className="text-[13px] font-medium">Loading cases directory...</span>
+          </div>
+        ) : displayScreenings.length === 0 ? (
+          <div className="py-20 text-center text-secondaryText text-[13.5px]">
             No screenings match the search parameters.
           </div>
         ) : (
@@ -144,35 +165,50 @@ export default function ScreeningHistoryPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-clinicalBg">
-                  {paginatedScreenings.map((s) => (
-                    <tr key={s.id} className="hover:bg-clinicalBg/45 transition-colors">
-                      <td className="py-3.5 px-4 font-mono font-bold text-secondaryText">#{s.id.toUpperCase()}</td>
-                      <td className="py-3.5 px-4 font-bold text-primaryNavy">{s.patientName}</td>
-                      <td className="py-3.5 px-4 font-mono text-secondaryText">{s.patientCode}</td>
-                      <td className="py-3.5 px-4 text-secondaryText">
-                        {new Date(s.date).toLocaleDateString()}
-                      </td>
-                      <td className="py-3.5 px-4">
-                        <SeverityBadge severity={s.predictedClass} />
-                      </td>
-                      <td className="py-3.5 px-4 font-mono">{(s.confidence * 100).toFixed(1)}%</td>
-                      <td className="py-3.5 px-4">
-                        <CaseStatusBadge status={s.status} />
-                      </td>
-                      <td className="py-3.5 px-4 text-secondaryText">
-                        {s.reviewedBy || <span className="text-secondaryText/45 italic">Unassigned</span>}
-                      </td>
-                      <td className="py-3.5 px-4 text-right">
-                        <Link
-                          to={`/dashboard/history/${s.id}`}
-                          className="inline-flex items-center gap-1 text-medicalBlue hover:text-primaryNavy font-bold transition-all text-[12.5px]"
-                        >
-                          <span>Inspect</span>
-                          <ArrowRight className="w-3.5 h-3.5" />
-                        </Link>
-                      </td>
-                    </tr>
-                  ))}
+                  {displayScreenings.map((s) => {
+                    const patientName = s.patient ? `${s.patient.firstName} ${s.patient.lastName}` : 'N/A'
+                    const patientCode = s.patient?.patientCode || 'N/A'
+                    const predClass = s.prediction?.predictedClass
+                    const confidence = s.prediction?.confidence
+                    const review = s.doctorReview
+                    const doctorName = review && review.doctor ? `Dr. ${review.doctor.firstName} ${review.doctor.lastName}` : null
+                    
+                    return (
+                      <tr key={s.id} className="hover:bg-clinicalBg/45 transition-colors">
+                        <td className="py-3.5 px-4 font-mono font-bold text-secondaryText">#{s.id.substring(0, 8).toUpperCase()}...</td>
+                        <td className="py-3.5 px-4 font-bold text-primaryNavy">{patientName}</td>
+                        <td className="py-3.5 px-4 font-mono text-secondaryText">{patientCode}</td>
+                        <td className="py-3.5 px-4 text-secondaryText">
+                          {new Date(s.createdAt).toLocaleDateString()}
+                        </td>
+                        <td className="py-3.5 px-4">
+                          {predClass !== undefined ? (
+                            <SeverityBadge severity={predClass} />
+                          ) : (
+                            <span className="text-[11px] text-secondaryText/50 italic">No prediction</span>
+                          )}
+                        </td>
+                        <td className="py-3.5 px-4 font-mono">
+                          {confidence !== undefined ? `${(confidence * 100).toFixed(1)}%` : '—'}
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <CaseStatusBadge status={s.status} />
+                        </td>
+                        <td className="py-3.5 px-4 text-secondaryText font-medium">
+                          {doctorName || <span className="text-secondaryText/45 italic">Unassigned</span>}
+                        </td>
+                        <td className="py-3.5 px-4 text-right">
+                          <Link
+                            to={`/dashboard/history/${s.id}`}
+                            className="inline-flex items-center gap-1 text-medicalBlue hover:text-primaryNavy font-bold transition-all text-[12.5px]"
+                          >
+                            <span>Inspect</span>
+                            <ArrowRight className="w-3.5 h-3.5" />
+                          </Link>
+                        </td>
+                      </tr>
+                    )
+                  })}
                 </tbody>
               </table>
             </div>
@@ -181,9 +217,8 @@ export default function ScreeningHistoryPage() {
             {totalPages > 1 && (
               <div className="flex items-center justify-between border-t border-clinicalBorder bg-[#FAFBFA] px-4 py-3 shrink-0">
                 <span className="text-[12px] text-secondaryText font-medium">
-                  Showing <strong className="text-primaryNavy">{startIndex + 1}</strong> to{' '}
-                  <strong className="text-primaryNavy">{Math.min(startIndex + itemsPerPage, filteredScreenings.length)}</strong> of{' '}
-                  <strong className="text-primaryNavy">{filteredScreenings.length}</strong> screenings
+                  Showing Page <strong className="text-primaryNavy">{currentPage}</strong> of{' '}
+                  <strong className="text-primaryNavy">{totalPages}</strong>
                 </span>
                 
                 <div className="flex items-center gap-1.5">

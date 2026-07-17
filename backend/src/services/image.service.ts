@@ -79,10 +79,14 @@ export const uploadImage = async (
 };
 
 /**
- * Retrieves the raw retinal image record containing binary Bytes data,
+ * Retrieves the retinal image record containing binary Bytes data,
  * scoped strictly to caller's organization.
  */
-export const getImage = async (organizationId: string, caseId: string) => {
+export const getImage = async (
+  organizationId: string,
+  caseId: string,
+  type: MedicalImageType = MedicalImageType.RAW,
+) => {
   // 1. Verify case exists and belongs to this organization
   const patientCase = await prisma.patientCase.findFirst({
     where: {
@@ -100,13 +104,13 @@ export const getImage = async (organizationId: string, caseId: string) => {
     where: {
       caseId_type: {
         caseId,
-        type: MedicalImageType.RAW,
+        type,
       },
     },
   });
 
   if (!image) {
-    throw new ApiError(404, 'Retinal image not found for this case');
+    throw new ApiError(404, `Retinal image of type ${type} not found for this case`);
   }
 
   return image;

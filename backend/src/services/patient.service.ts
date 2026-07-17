@@ -152,6 +152,15 @@ export const listPatients = async (organizationId: string, query: ListPatientsQu
   const [patients, total] = await Promise.all([
     prisma.patient.findMany({
       where,
+      include: {
+        cases: {
+          include: {
+            prediction: true,
+          },
+          orderBy: { createdAt: 'desc' },
+          take: 1,
+        },
+      },
       skip,
       take: limit,
       orderBy: { createdAt: 'desc' },
@@ -180,6 +189,25 @@ export const getPatientById = async (organizationId: string, id: string) => {
     where: {
       id,
       organizationId,
+    },
+    include: {
+      cases: {
+        include: {
+          prediction: true,
+          doctorReview: {
+            include: {
+              doctor: {
+                select: {
+                  firstName: true,
+                  lastName: true,
+                  email: true,
+                },
+              },
+            },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+      },
     },
   });
 

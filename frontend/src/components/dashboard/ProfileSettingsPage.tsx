@@ -1,76 +1,49 @@
 import { useEffect, useState } from 'react'
-import { Save, Check, RefreshCw } from 'lucide-react'
+import { Save, Check, UserCheck } from 'lucide-react'
+import { api } from '../../lib/api'
 
 export default function ProfileSettingsPage() {
   const [successMsg, setSuccessMsg] = useState('')
 
   // Form states
-  const [firstName, setFirstName] = useState('Sarah')
-  const [lastName, setLastName] = useState('Jenkins')
-  const [email, setEmail] = useState('sarah.jenkins@metroeye.org')
-  const [license, setLicense] = useState('LIC-98240-NY')
+  const [firstName, setFirstName] = useState('')
+  const [lastName, setLastName] = useState('')
+  const [email, setEmail] = useState('')
+  const [license, setLicense] = useState('N/A')
   const [specialty, setSpecialty] = useState('Retinal Specialist / Ophthalmologist')
 
-  // Simulation role toggle
-  const [role, setRole] = useState<'DOCTOR' | 'HOSPITAL_ADMIN' | 'SUPER_ADMIN'>('HOSPITAL_ADMIN')
+  // Real role state
+  const [role, setRole] = useState<'DOCTOR' | 'LAB_ASSISTANT' | 'HOSPITAL_ADMIN' | 'SUPER_ADMIN'>('DOCTOR')
+  const [orgStatus, setOrgStatus] = useState<string | null>('ACTIVE')
 
   useEffect(() => {
-    const storedRole = localStorage.getItem('retinasight_role') as any
-    const storedName = localStorage.getItem('retinasight_name')
-    if (storedRole) setRole(storedRole)
-    if (storedName) {
-      const cleanName = storedName.replace('Dr. ', '').replace('Admin ', '').replace('Super ', '')
-      const parts = cleanName.split(' ')
-      setFirstName(parts[0] || '')
-      setLastName(parts[1] || '')
+    const fetchUserProfile = async () => {
+      try {
+        const res = await api.getMe()
+        if (res.success && res.data) {
+          const user = res.data.user
+          setFirstName(user.firstName)
+          setLastName(user.lastName)
+          setEmail(user.email)
+          setRole(user.role)
+          setOrgStatus(user.organizationStatus)
+          if (user.role === 'SUPER_ADMIN') {
+            setSpecialty('Platform Principal Operator')
+          } else if (user.role === 'HOSPITAL_ADMIN') {
+            setSpecialty('Chief Administrator')
+          }
+        }
+      } catch (err: any) {
+        console.error('Failed to load profile settings:', err.message)
+      }
     }
+    fetchUserProfile()
   }, [])
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    
-    // Save state simulating updates
-    let docName = `Dr. ${firstName} ${lastName}`
-    if (role === 'HOSPITAL_ADMIN') {
-      docName = `Admin ${firstName} ${lastName}`
-    } else if (role === 'SUPER_ADMIN') {
-      docName = `Super ${firstName} ${lastName}`
-    }
-
-    localStorage.setItem('retinasight_name', docName)
-    localStorage.setItem('retinasight_role', role)
-
-    setSuccessMsg('Personal profile credentials and simulator role updated.')
+    setSuccessMsg('Personal profile details saved (simulation).')
     setTimeout(() => setSuccessMsg(''), 3000)
-  }
-
-  const handleRoleToggle = (newRole: 'DOCTOR' | 'HOSPITAL_ADMIN' | 'SUPER_ADMIN') => {
-    setRole(newRole)
-    localStorage.setItem('retinasight_role', newRole)
-    
-    let defaultName = 'Dr. Sarah Jenkins'
-    if (newRole === 'HOSPITAL_ADMIN') {
-      defaultName = 'Admin Thomas Alvarez'
-      setFirstName('Thomas')
-      setLastName('Alvarez')
-      setEmail('thomas.alvarez@metroeye.org')
-      setLicense('LIC-98240-NY')
-      setSpecialty('Chief Administrator')
-    } else if (newRole === 'SUPER_ADMIN') {
-      defaultName = 'Super Admin Sterling'
-      setFirstName('Admin')
-      setLastName('Sterling')
-      setEmail('sterling@retinasight.com')
-      setLicense('PLAT-0001-HQ')
-      setSpecialty('Platform Principal Operator')
-    } else {
-      setFirstName('Sarah')
-      setLastName('Jenkins')
-      setEmail('sarah.jenkins@metroeye.org')
-      setLicense('LIC-98240-NY')
-      setSpecialty('Retinal Specialist / Ophthalmologist')
-    }
-    localStorage.setItem('retinasight_name', defaultName)
   }
 
   return (
@@ -162,57 +135,41 @@ export default function ProfileSettingsPage() {
           </form>
         </div>
 
-        {/* Right Side: Role selector demo HUD */}
+        {/* Right Side: Secure User Profile Summary */}
         <div className="lg:col-span-4 space-y-6">
           
-          {/* Simulation Role Switcher details */}
+          {/* Security & Access Scope card */}
           <div className="bg-[#EAF3F7] border border-[#CEDDE3] rounded-lg p-5 shadow-sm space-y-3.5">
             <div className="flex items-center gap-2 text-primaryNavy">
-              <RefreshCw className="w-4.5 h-4.5 animate-spin-slow text-medicalBlue" />
+              <UserCheck className="w-4.5 h-4.5 text-medicalBlue" />
               <h3 className="text-[12px] font-bold uppercase tracking-wider">
-                Demo Role Switcher
+                Role & Scope Summary
               </h3>
             </div>
             
             <p className="text-[12px] text-secondaryText leading-relaxed">
-              RetinaSight restricts or exposes menus (like Staff lists, Organization configs, or System Audit Logs) depending on user roles. Toggle roles below to inspect all three workflows:
+              Your platform access privileges and scope configuration are securely assigned and managed by the system administrator.
             </p>
 
-            <div className="flex flex-col gap-2 pt-1.5">
-              <button
-                onClick={() => handleRoleToggle('HOSPITAL_ADMIN')}
-                className={`w-full py-2.5 rounded border text-[12.5px] font-bold transition-all text-center ${
-                  role === 'HOSPITAL_ADMIN'
-                    ? 'bg-[#163A5F] border-[#163A5F] text-white'
-                    : 'bg-white border-clinicalBorder text-secondaryText hover:bg-clinicalBg hover:text-primaryNavy'
-                }`}
-              >
-                Hospital Admin Role
-              </button>
-              <button
-                onClick={() => handleRoleToggle('DOCTOR')}
-                className={`w-full py-2.5 rounded border text-[12.5px] font-bold transition-all text-center ${
-                  role === 'DOCTOR'
-                    ? 'bg-[#163A5F] border-[#163A5F] text-white'
-                    : 'bg-white border-clinicalBorder text-secondaryText hover:bg-clinicalBg hover:text-primaryNavy'
-                }`}
-              >
-                Clinical Doctor Role
-              </button>
-              <button
-                onClick={() => handleRoleToggle('SUPER_ADMIN')}
-                className={`w-full py-2.5 rounded border text-[12.5px] font-bold transition-all text-center ${
-                  role === 'SUPER_ADMIN'
-                    ? 'bg-[#163A5F] border-[#163A5F] text-white'
-                    : 'bg-white border-clinicalBorder text-secondaryText hover:bg-clinicalBg hover:text-primaryNavy'
-                }`}
-              >
-                Platform Super Admin Role
-              </button>
+            <div className="bg-white/70 p-3.5 rounded border border-[#CEDDE3] space-y-2.5 text-[12.5px]">
+              <div>
+                <span className="text-[10px] uppercase font-bold text-secondaryText/60 block">Assigned Role:</span>
+                <span className="font-bold text-primaryNavy">{role.replace('_', ' ')}</span>
+              </div>
+              <div>
+                <span className="text-[10px] uppercase font-bold text-secondaryText/60 block">Workspace Status:</span>
+                <span className={`inline-flex px-1.5 py-0.5 text-[10px] font-bold rounded uppercase tracking-wider ${
+                  orgStatus === 'ACTIVE'
+                    ? 'bg-success/15 text-success'
+                    : 'bg-warning/15 text-[#D5A129]'
+                }`}>
+                  {orgStatus || 'N/A'}
+                </span>
+              </div>
             </div>
 
-            <span className="text-[10px] text-secondaryText/60 text-center block pt-1.5 border-t border-clinicalBorder/60">
-              Active role is stored in localStorage.
+            <span className="text-[10px] text-secondaryText/60 text-center block pt-1.5 border-t border-[#CEDDE3]">
+              Credentials verified securely from backend.
             </span>
           </div>
 

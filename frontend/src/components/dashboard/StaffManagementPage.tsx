@@ -1,10 +1,21 @@
 import { useEffect, useState } from 'react'
-import { Search, UserPlus, X, ShieldAlert, Check, Ban } from 'lucide-react'
-import { dbSim, Staff } from './mockData'
+import { Search, UserPlus, X, ShieldAlert, Check, Ban, AlertTriangle, Link as LinkIcon, Copy } from 'lucide-react'
+import { api } from '../../lib/api'
+
+interface Staff {
+  id: string
+  firstName: string
+  lastName: string
+  email: string
+  role: 'DOCTOR' | 'LAB_ASSISTANT' | 'HOSPITAL_ADMIN'
+  status: 'ACTIVE' | 'INACTIVE' | 'SUSPENDED'
+  createdAt: string
+}
 
 export default function StaffManagementPage() {
   const [isAdmin, setIsAdmin] = useState(true)
   const [staff, setStaff] = useState<Staff[]>([])
+  const [loading, setLoading] = useState(false)
   
   // Filters
   const [search, setSearch] = useState('')
@@ -13,20 +24,31 @@ export default function StaffManagementPage() {
   // Invite Modal States
   const [showInviteModal, setShowInviteModal] = useState(false)
   const [inviteForm, setInviteForm] = useState({
-    firstName: '',
-    lastName: '',
     email: '',
-    role: 'DOCTOR' as Staff['role']
+    role: 'DOCTOR' as 'DOCTOR' | 'LAB_ASSISTANT'
   })
   const [inviteErrors, setInviteErrors] = useState<Record<string, string>>({})
+  const [errorMessage, setErrorMessage] = useState('')
+  const [successMessage, setSuccessMessage] = useState('')
+  const [generatedInviteUrl, setGeneratedInviteUrl] = useState('')
 
   const verifyAdminRole = () => {
     const currentRole = localStorage.getItem('retinasight_role') || 'HOSPITAL_ADMIN'
     setIsAdmin(currentRole === 'HOSPITAL_ADMIN')
   }
 
-  const fetchStaff = () => {
-    setStaff(dbSim.getStaffList())
+  const fetchStaff = async () => {
+    setLoading(true)
+    try {
+      const res = await api.getStaff({ search, role: roleFilter })
+      if (res.success && res.data) {
+        setStaff(res.data.staff || [])
+      }
+    } catch (err: any) {
+      console.error('Error fetching staff list:', err.message)
+    } finally {
+      setLoading(false)
+    }
   }
 
   useEffect(() => {
@@ -34,25 +56,28 @@ export default function StaffManagementPage() {
     fetchStaff()
     
     // Listen to role changes
-    const interval = setInterval(verifyAdminRole, 1000)
+    const interval = setInterval(verifyAdminRole, 2000)
     return () => clearInterval(interval)
-  }, [])
+  }, [search, roleFilter])
 
-  // Filter staff list
-  const filteredStaff = staff.filter((s) => {
-    const nameMatch = `${s.firstName} ${s.lastName}`.toLowerCase().includes(search.toLowerCase()) ||
-                      s.email.toLowerCase().includes(search.toLowerCase())
-    const roleMatch = roleFilter ? s.role === roleFilter : true
-    return nameMatch && roleMatch
-  })
+  // Deactivate/Activate staff
+  const toggleStaffStatus = async (id: string, currentStatus: Staff['status']) => {
+    try {
+      const newStatus = currentStatus === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE'
+      await api.updateStaffStatus(id, newStatus)
+      fetchStaff()
+    } catch (err: any) {
+      alert(`Error updating staff status: ${err.message}`)
+    }
+  }
 
   // Form submit handler
-  const handleInviteSubmit = (e: React.FormEvent) => {
+  const handleInviteSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    setErrorMessage('')
+    setSuccessMessage('')
+    setGeneratedInviteUrl('')
     const errs: Record<string, string> = {}
-    
-    if (!inviteForm.firstName.trim()) errs.firstName = 'First name is required.'
-    if (!inviteForm.lastName.trim()) errs.lastName = 'Last name is required.'
     
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
     if (!inviteForm.email.trim()) {
@@ -64,31 +89,31 @@ export default function StaffManagementPage() {
     setInviteErrors(errs)
     if (Object.keys(errs).length > 0) return
 
-    dbSim.inviteStaff(inviteForm.firstName, inviteForm.lastName, inviteForm.email, inviteForm.role)
-    fetchStaff()
-    setShowInviteModal(false)
-    
-    // Reset Form
-    setInviteForm({
-      firstName: '',
-      lastName: '',
-      email: '',
-      role: 'DOCTOR'
-    })
-    setInviteErrors({})
+    try {
+      const res = await api.inviteStaff(inviteForm.email, inviteForm.role)
+      if (res.success && res.data) {
+        const token = res.data.invitation.token
+        const acceptUrl = `${window.location.origin}/accept-invite/${token}`
+        setGeneratedInviteUrl(acceptUrl)
+        setSuccessMessage('Staff invitation generated successfully!')
+        
+        fetchStaff()
+        
+        // Reset email
+        setInviteForm({
+          email: '',
+          role: 'DOCTOR'
+        })
+        setInviteErrors({})
+      }
+    } catch (err: any) {
+      setErrorMessage(err.message || 'Failed to send invitation')
+    }
   }
 
-  // Deactivate/Activate staff
-  const toggleStaffStatus = (id: string, currentStatus: Staff['status']) => {
-    const newStatus = currentStatus === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE'
-    dbSim.updateStaffStatus(id, newStatus)
-    fetchStaff()
-  }
-
-  // Edit role in-line
-  const handleRoleChange = (id: string, newRole: Staff['role']) => {
-    dbSim.updateStaffRole(id, newRole)
-    fetchStaff()
+  const copyToClipboard = () => {
+    navigator.clipboard.writeText(generatedInviteUrl)
+    alert('Invitation link copied to clipboard!')
   }
 
   if (!isAdmin) {
@@ -99,9 +124,6 @@ export default function StaffManagementPage() {
         <p className="text-[13px] text-secondaryText">
           Your current user profile is registered with a clinical DOCTOR role. Staff administration settings are only accessible by Organization Admins.
         </p>
-        <span className="text-[11px] text-secondaryText/60 block font-mono">
-          Tip: You can switch your mock role to HOSPITAL_ADMIN inside the Profile Settings page.
-        </span>
       </div>
     )
   }
@@ -117,7 +139,12 @@ export default function StaffManagementPage() {
         </div>
 
         <button
-          onClick={() => setShowInviteModal(true)}
+          onClick={() => {
+            setErrorMessage('')
+            setSuccessMessage('')
+            setGeneratedInviteUrl('')
+            setShowInviteModal(true)
+          }}
           className="inline-flex items-center gap-1.5 bg-[#238B8E] hover:bg-primaryNavy text-white font-bold px-4 py-2.5 rounded shadow-sm text-[13px] transition-all"
         >
           <UserPlus className="w-4.5 h-4.5" />
@@ -161,86 +188,89 @@ export default function StaffManagementPage() {
       {/* Staff lists Grid */}
       <div className="bg-white border border-clinicalBorder rounded-lg shadow-sm overflow-hidden">
         
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-[13px]">
-            <thead>
-              <tr className="border-b border-clinicalBorder/80 bg-clinicalBg/30 text-secondaryText font-bold">
-                <th className="py-3 px-4">Staff Member</th>
-                <th className="py-3 px-4">Email Address</th>
-                <th className="py-3 px-4">Role Classification</th>
-                <th className="py-3 px-4">Account Status</th>
-                <th className="py-3 px-4">Registration Date</th>
-                <th className="py-3 px-4 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-clinicalBg">
-              {filteredStaff.map((member) => (
-                <tr key={member.id} className="hover:bg-clinicalBg/45 transition-colors">
-                  <td className="py-3.5 px-4 font-bold text-primaryNavy">
-                    {member.firstName} {member.lastName}
-                  </td>
-                  <td className="py-3.5 px-4 text-secondaryText font-mono text-[12.5px]">{member.email}</td>
-                  <td className="py-3.5 px-4 text-secondaryText">
-                    <select
-                      value={member.role}
-                      onChange={(e) => handleRoleChange(member.id, e.target.value as any)}
-                      className="bg-transparent border border-clinicalBorder/40 rounded px-1.5 py-0.5 text-[12px] font-bold text-primaryNavy focus:outline-none focus:border-medicalBlue cursor-pointer"
-                    >
-                      <option value="HOSPITAL_ADMIN">Hospital Admin</option>
-                      <option value="DOCTOR">Doctor</option>
-                      <option value="LAB_ASSISTANT">Lab Assistant</option>
-                    </select>
-                  </td>
-                  <td className="py-3.5 px-4">
-                    <span
-                      className={`inline-flex px-2 py-0.5 text-[10px] font-bold rounded border uppercase tracking-wider ${
-                        member.status === 'ACTIVE'
-                          ? 'bg-success/10 border-success/35 text-success'
-                          : member.status === 'INVITED'
-                          ? 'bg-[#EAF3F7] border-[#CEDDE3] text-[#2878A5]'
-                          : 'bg-critical/10 border-critical/35 text-critical'
-                      }`}
-                    >
-                      {member.status.toLowerCase()}
-                    </span>
-                  </td>
-                  <td className="py-3.5 px-4 text-secondaryText">
-                    {new Date(member.createdAt).toLocaleDateString()}
-                  </td>
-                  <td className="py-3.5 px-4 text-right">
-                    <button
-                      onClick={() => toggleStaffStatus(member.id, member.status)}
-                      disabled={member.status === 'INVITED'}
-                      className={`inline-flex items-center gap-1 font-bold text-[12.5px] transition-all disabled:opacity-40 disabled:cursor-not-allowed ${
-                        member.status === 'ACTIVE'
-                          ? 'text-[#B75454] hover:text-red-800'
-                          : 'text-[#4C8B72] hover:text-emerald-800'
-                      }`}
-                    >
-                      {member.status === 'ACTIVE' ? (
-                        <>
-                          <Ban className="w-3.5 h-3.5" />
-                          <span>Deactivate</span>
-                        </>
-                      ) : (
-                        <>
-                          <Check className="w-3.5 h-3.5" />
-                          <span>Activate</span>
-                        </>
-                      )}
-                    </button>
-                  </td>
+        {loading ? (
+          <div className="py-12 text-center text-secondaryText text-[13.5px]">
+            Loading staff list...
+          </div>
+        ) : staff.length === 0 ? (
+          <div className="py-12 text-center text-secondaryText text-[13.5px]">
+            No staff members found.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-[13px]">
+              <thead>
+                <tr className="border-b border-clinicalBorder/80 bg-clinicalBg/30 text-secondaryText font-bold">
+                  <th className="py-3 px-4">Staff Member</th>
+                  <th className="py-3 px-4">Email Address</th>
+                  <th className="py-3 px-4">Role Classification</th>
+                  <th className="py-3 px-4">Account Status</th>
+                  <th className="py-3 px-4">Registration Date</th>
+                  <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-clinicalBg">
+                {staff.map((member) => (
+                  <tr key={member.id} className="hover:bg-clinicalBg/45 transition-colors">
+                    <td className="py-3.5 px-4 font-bold text-primaryNavy">
+                      {member.firstName} {member.lastName}
+                    </td>
+                    <td className="py-3.5 px-4 text-secondaryText font-mono text-[12px]">{member.email}</td>
+                    <td className="py-3.5 px-4">
+                      <span className="font-semibold text-secondaryText capitalize text-[12px]">
+                        {member.role.toLowerCase().replace('_', ' ')}
+                      </span>
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <span
+                        className={`inline-flex px-2 py-0.5 text-[10px] font-bold rounded border uppercase tracking-wider ${
+                          member.status === 'ACTIVE'
+                            ? 'bg-success/10 border-success/35 text-success'
+                            : 'bg-critical/10 border-critical/35 text-critical'
+                        }`}
+                      >
+                        {member.status.toLowerCase()}
+                      </span>
+                    </td>
+                    <td className="py-3.5 px-4 text-secondaryText">
+                      {new Date(member.createdAt).toLocaleDateString()}
+                    </td>
+                    <td className="py-3.5 px-4 text-right">
+                      {member.role !== 'HOSPITAL_ADMIN' && (
+                        <button
+                          onClick={() => toggleStaffStatus(member.id, member.status)}
+                          className={`inline-flex items-center gap-1 font-bold text-[12px] transition-all ${
+                            member.status === 'ACTIVE'
+                              ? 'text-[#B75454] hover:text-red-800'
+                              : 'text-[#4C8B72] hover:text-emerald-800'
+                          }`}
+                        >
+                          {member.status === 'ACTIVE' ? (
+                            <>
+                              <Ban className="w-3.5 h-3.5" />
+                              <span>Deactivate</span>
+                            </>
+                          ) : (
+                            <>
+                              <Check className="w-3.5 h-3.5" />
+                              <span>Activate</span>
+                            </>
+                          )}
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
 
       </div>
 
-      {/* Invite Modal Form */}
+      {/* Invite Modal */}
       {showInviteModal && (
-        <div className="fixed inset-0 bg-black/55 backdrop-blur-sm flex items-center justify-center z-50 p-4 select-none">
+        <div className="fixed inset-0 bg-black/55 backdrop-blur-sm flex items-center justify-center z-50 p-4 select-none animate-in fade-in duration-200">
           <div className="bg-white border border-clinicalBorder rounded-lg w-full max-w-md p-6 shadow-xl relative animate-in zoom-in-95 duration-150">
             <button
               onClick={() => setShowInviteModal(false)}
@@ -253,30 +283,44 @@ export default function StaffManagementPage() {
               Invite Clinical Staff
             </h3>
 
-            <form onSubmit={handleInviteSubmit} className="space-y-4 text-left">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="flex flex-col space-y-1">
-                  <label className="text-[11px] font-bold text-primaryNavy uppercase">First Name</label>
-                  <input
-                    type="text"
-                    value={inviteForm.firstName}
-                    onChange={(e) => setInviteForm({ ...inviteForm, firstName: e.target.value })}
-                    className="h-10 px-3 border border-clinicalBorder rounded text-[13px] bg-warmWhite focus:outline-none focus:border-medicalBlue"
-                  />
-                  {inviteErrors.firstName && <span className="text-[10px] text-critical font-bold">{inviteErrors.firstName}</span>}
-                </div>
-                <div className="flex flex-col space-y-1">
-                  <label className="text-[11px] font-bold text-primaryNavy uppercase">Last Name</label>
-                  <input
-                    type="text"
-                    value={inviteForm.lastName}
-                    onChange={(e) => setInviteForm({ ...inviteForm, lastName: e.target.value })}
-                    className="h-10 px-3 border border-clinicalBorder rounded text-[13px] bg-warmWhite focus:outline-none focus:border-medicalBlue"
-                  />
-                  {inviteErrors.lastName && <span className="text-[10px] text-critical font-bold">{inviteErrors.lastName}</span>}
-                </div>
+            {errorMessage && (
+              <div className="mb-4 bg-critical/10 border border-critical/35 text-critical p-2.5 rounded text-[12px] flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <span>{errorMessage}</span>
               </div>
+            )}
 
+            {successMessage && (
+              <div className="mb-4 bg-success/10 border border-success/35 text-success p-3 rounded text-[12.5px] space-y-2">
+                <div className="flex items-center gap-2 font-bold">
+                  <Check className="w-4 h-4" />
+                  <span>{successMessage}</span>
+                </div>
+                {generatedInviteUrl && (
+                  <div className="flex flex-col gap-1 bg-white/70 p-2 rounded border border-success/20">
+                    <span className="text-[10px] uppercase font-bold text-primaryNavy select-none">Invitation Link (Copy this to register the user):</span>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        readOnly
+                        value={generatedInviteUrl}
+                        className="bg-clinicalBg/50 border border-clinicalBorder p-1 text-[11px] font-mono flex-1 rounded focus:outline-none"
+                      />
+                      <button
+                        onClick={copyToClipboard}
+                        type="button"
+                        className="p-1.5 bg-[#238B8E] hover:bg-primaryNavy text-white rounded transition-colors"
+                        title="Copy to clipboard"
+                      >
+                        <Copy className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <form onSubmit={handleInviteSubmit} className="space-y-4 text-left">
               <div className="flex flex-col space-y-1">
                 <label className="text-[11px] font-bold text-primaryNavy uppercase">Email Address</label>
                 <input
@@ -294,10 +338,9 @@ export default function StaffManagementPage() {
                 <select
                   value={inviteForm.role}
                   onChange={(e) => setInviteForm({ ...inviteForm, role: e.target.value as any })}
-                  className="h-10 px-2.5 border border-clinicalBorder rounded text-[13px] bg-warmWhite focus:outline-none focus:border-medicalBlue"
+                  className="h-10 px-2.5 border border-clinicalBorder rounded text-[13px] bg-warmWhite focus:outline-none focus:border-medicalBlue cursor-pointer"
                 >
                   <option value="DOCTOR">Doctor / Ophthalmologist</option>
-                  <option value="HOSPITAL_ADMIN">Hospital Administrator</option>
                   <option value="LAB_ASSISTANT">Lab Assistant / Technician</option>
                 </select>
               </div>

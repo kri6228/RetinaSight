@@ -84,6 +84,75 @@ export const loginUser = async (input: LoginInput): Promise<LoginResult> => {
       role: user.role,
       status: user.status,
       organizationId: user.organizationId,
+      organizationStatus: user.organization?.status || null,
     },
   };
+};
+
+import { RegisterOrgInput } from '../validators/auth.validator';
+
+/**
+ * Service to register a new organization and its primary HOSPITAL_ADMIN in a transaction.
+ */
+export const registerOrgWithAdmin = async (
+  input: RegisterOrgInput,
+): Promise<{ organization: any; admin: SafeUser }> => {
+  const { admin, organization } = input;
+  const normalizedEmail = admin.email.trim().toLowerCase();
+
+  // 1. Verify email uniqueness
+  const existingUser = await prisma.user.findUnique({
+    where: { email: normalizedEmail },
+  });
+
+  if (existingUser) {
+    throw new ApiError(400, 'An account with this email address already exists');
+  }
+
+  // 2. Hash password
+  const salt = await bcrypt.genSalt(10);
+  const passwordHash = await bcrypt.hash(admin.password, salt);
+
+  // 3. Database transaction for atomic creation
+  return prisma.$transaction(async (tx) => {
+    // a. Create organization in PENDING state
+    const org = await tx.organization.create({
+      data: {
+        name: organization.name.trim(),
+        type: organization.type,
+        phone: organization.phone.trim(),
+        address: organization.address.trim(),
+        city: organization.city.trim(),
+        state: organization.state.trim(),
+        status: 'PENDING',
+      },
+    });
+
+    // b. Create primary administrator user
+    const user = await tx.user.create({
+      data: {
+        firstName: admin.firstName.trim(),
+        lastName: admin.lastName.trim(),
+        email: normalizedEmail,
+        passwordHash,
+        role: 'HOSPITAL_ADMIN',
+        status: 'ACTIVE',
+        organizationId: org.id,
+      },
+    });
+
+    return {
+      organization: org,
+      admin: {
+        id: user.id,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        email: user.email,
+        role: user.role,
+        status: user.status,
+        organizationId: user.organizationId,
+        organizationStatus: org.status,
+      },
+    };
+  });
 };

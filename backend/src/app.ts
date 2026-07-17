@@ -1,7 +1,6 @@
 import express, { Request, Response } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
-import morgan from 'morgan';
 
 import env from './config/env';
 import apiRouter from './routes/index';
@@ -14,18 +13,32 @@ const app = express();
 app.use(helmet());
 
 // ── CORS ──────────────────────────────────────────────────────────────────────
+const allowedOrigins = env.FRONTEND_URL.includes(',')
+  ? env.FRONTEND_URL.split(',').map((url) => url.trim())
+  : [env.FRONTEND_URL];
+
 app.use(
   cors({
-    origin: env.FRONTEND_URL,
+    origin: (origin, callback) => {
+      // Allow requests with no origin (like mobile apps, curl, or server-to-server)
+      if (!origin) return callback(null, true);
+
+      if (allowedOrigins.includes(origin) || allowedOrigins.includes('*')) {
+        return callback(null, true);
+      }
+
+      // Allow Vercel preview deployments dynamically
+      if (origin.endsWith('.vercel.app')) {
+        return callback(null, true);
+      }
+
+      return callback(new Error(`Origin ${origin} not allowed by CORS`));
+    },
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
     credentials: true,
   }),
 );
-
-// ── Logging ───────────────────────────────────────────────────────────────────
-const morganFormat = env.NODE_ENV === 'development' ? 'dev' : 'combined';
-app.use(morgan(morganFormat));
 
 // ── Body parsing ──────────────────────────────────────────────────────────────
 app.use(express.json());

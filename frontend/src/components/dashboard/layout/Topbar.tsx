@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Search, Bell, HelpCircle, Menu, ChevronRight } from 'lucide-react'
-import { dbSim, Patient } from '../mockData'
+import { api } from '../../../lib/api'
 
 interface TopbarProps {
   setMobileOpen: (o: boolean) => void
@@ -11,7 +11,7 @@ export default function Topbar({ setMobileOpen }: TopbarProps) {
   const location = useLocation()
   const navigate = useNavigate()
   const [searchQuery, setSearchQuery] = useState('')
-  const [searchResults, setSearchResults] = useState<Patient[]>([])
+  const [searchResults, setSearchResults] = useState<any[]>([])
   const [showResults, setShowResults] = useState(false)
   const searchRef = useRef<HTMLDivElement>(null)
 
@@ -31,13 +31,13 @@ export default function Topbar({ setMobileOpen }: TopbarProps) {
       if (path === 'profile') label = 'Profile Settings'
       if (path === 'patients' && paths[idx + 1]) label = 'Patients'
 
-      // If it's a patient UUID or screening code, simplify
-      if (path.startsWith('p') && path.length > 2 && idx === 2) {
-        const p = dbSim.getPatientById(path)
-        label = p ? `${p.firstName} ${p.lastName}` : 'Patient File'
-      }
-      if (path.startsWith('scr') && idx === 2) {
-        label = `Result #${path.toUpperCase()}`
+      // Simplify UUID labels for breadcrumbs
+      if (idx === 2) {
+        if (paths[idx - 1] === 'patients') {
+          label = 'Patient File'
+        } else if (paths[idx - 1] === 'history') {
+          label = 'Case Assessment'
+        }
       }
 
       return (
@@ -55,22 +55,25 @@ export default function Topbar({ setMobileOpen }: TopbarProps) {
     })
   }
 
-  // Handle Search Queries
+  // Handle Search Queries (Debounced API fetch)
   useEffect(() => {
     if (!searchQuery.trim()) {
       setSearchResults([])
       return
     }
     
-    const query = searchQuery.toLowerCase()
-    const matches = dbSim.getPatients().filter(
-      (p) =>
-        p.firstName.toLowerCase().includes(query) ||
-        p.lastName.toLowerCase().includes(query) ||
-        p.patientCode.toLowerCase().includes(query) ||
-        (p.phone && p.phone.includes(query))
-    )
-    setSearchResults(matches)
+    const timer = setTimeout(async () => {
+      try {
+        const res = await api.getPatients({ search: searchQuery, limit: 5 })
+        if (res.success && res.data?.patients) {
+          setSearchResults(res.data.patients)
+        }
+      } catch (err) {
+        console.error('Failed to search patients in topbar:', err)
+      }
+    }, 300)
+
+    return () => clearTimeout(timer)
   }, [searchQuery])
 
   // Handle outside clicks to close results

@@ -82,6 +82,8 @@ export const uploadImage = async (
   }
 };
 
+import { MedicalImageType } from '../generated/prisma/client';
+
 export const getImage = async (
   req: Request,
   res: Response,
@@ -105,8 +107,17 @@ export const getImage = async (
 
     const { caseId } = paramsParse.data;
 
+    // Determine type query parameter
+    let imageType = MedicalImageType.RAW;
+    const requestedType = req.query['type'] as string;
+    if (requestedType === 'PREPROCESSED') {
+      imageType = MedicalImageType.PREPROCESSED;
+    } else if (requestedType === 'GRADCAM') {
+      imageType = MedicalImageType.GRADCAM;
+    }
+
     // 2. Call retrieval service
-    const image = await imageService.getImage(user.organizationId, caseId);
+    const image = await imageService.getImage(user.organizationId, caseId, imageType);
 
     // 3. Set headers and stream binary
     res.setHeader('Content-Type', image.mimeType);

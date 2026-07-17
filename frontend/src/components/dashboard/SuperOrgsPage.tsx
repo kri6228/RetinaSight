@@ -1,47 +1,73 @@
 import { useEffect, useState } from 'react'
-import { Plus, Search, X, Check, Ban, Building2 } from 'lucide-react'
-import { dbSim, Organization } from './mockData'
+import { Plus, Search, X, Check, Ban, Building2, AlertTriangle } from 'lucide-react'
+import { api } from '../../lib/api'
+
+interface Organization {
+  id: string
+  name: string
+  type: 'HOSPITAL' | 'CLINIC'
+  status: 'PENDING' | 'ACTIVE' | 'INACTIVE' | 'SUSPENDED' | 'REJECTED'
+  city: string | null
+  country: string | null
+  createdAt: string
+}
 
 export default function SuperOrgsPage() {
   const [orgs, setOrgs] = useState<Organization[]>([])
+  const [loading, setLoading] = useState(false)
   
   // Search & Filter
   const [search, setSearch] = useState('')
   const [typeFilter, setTypeFilter] = useState('')
+  const [statusFilter, setStatusFilter] = useState('')
 
   // Add Org Modal State
   const [showAddModal, setShowAddModal] = useState(false)
   const [newOrg, setNewOrg] = useState({
     name: '',
-    type: 'HOSPITAL' as Organization['type'],
+    type: 'HOSPITAL' as 'HOSPITAL' | 'CLINIC',
     city: '',
     country: 'United States'
   })
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const [errorMessage, setErrorMessage] = useState('')
 
-  const fetchOrgs = () => {
-    setOrgs(dbSim.getOrganizations())
+  const fetchOrgs = async () => {
+    setLoading(true)
+    try {
+      const response = await api.getOrganizations({
+        search,
+        type: typeFilter,
+        status: statusFilter
+      })
+      if (response.success && response.data) {
+        setOrgs(response.data.organizations || [])
+      }
+    } catch (err: any) {
+      console.error('Error fetching organizations:', err.message)
+    } finally {
+      setLoading(false)
+    }
   }
 
   useEffect(() => {
     fetchOrgs()
-  }, [])
+  }, [search, typeFilter, statusFilter])
 
-  const filteredOrgs = orgs.filter((o) => {
-    const nameMatch = o.name.toLowerCase().includes(search.toLowerCase()) ||
-                      o.city.toLowerCase().includes(search.toLowerCase())
-    const typeMatch = typeFilter ? o.type === typeFilter : true
-    return nameMatch && typeMatch
-  })
-
-  const handleToggleStatus = (id: string, currentStatus: Organization['status']) => {
-    const newStatus = currentStatus === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE'
-    dbSim.updateOrganizationStatus(id, newStatus)
-    fetchOrgs()
+  const handleUpdateStatus = async (id: string, newStatus: string) => {
+    try {
+      const res = await api.updateOrganizationStatus(id, newStatus)
+      if (res.success) {
+        fetchOrgs()
+      }
+    } catch (err: any) {
+      alert(`Error updating status: ${err.message}`)
+    }
   }
 
-  const handleAddOrgSubmit = (e: React.FormEvent) => {
+  const handleAddOrgSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    setErrorMessage('')
     const errs: Record<string, string> = {}
     
     if (!newOrg.name.trim()) errs.name = 'Organization name is required.'
@@ -50,18 +76,28 @@ export default function SuperOrgsPage() {
     setErrors(errs)
     if (Object.keys(errs).length > 0) return
 
-    dbSim.addOrganization(newOrg.name, newOrg.type, newOrg.city, newOrg.country)
-    fetchOrgs()
-    setShowAddModal(false)
-
-    // Reset Form
-    setNewOrg({
-      name: '',
-      type: 'HOSPITAL',
-      city: '',
-      country: 'United States'
-    })
-    setErrors({})
+    try {
+      const res = await api.createOrganization({
+        name: newOrg.name,
+        type: newOrg.type,
+        city: newOrg.city,
+        country: newOrg.country
+      })
+      if (res.success) {
+        fetchOrgs()
+        setShowAddModal(false)
+        // Reset Form
+        setNewOrg({
+          name: '',
+          type: 'HOSPITAL',
+          city: '',
+          country: 'United States'
+        })
+        setErrors({})
+      }
+    } catch (err: any) {
+      setErrorMessage(err.message || 'Failed to register center')
+    }
   }
 
   return (
@@ -111,6 +147,18 @@ export default function SuperOrgsPage() {
             <option value="HOSPITAL">Hospitals</option>
             <option value="CLINIC">Clinics</option>
           </select>
+
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="border border-clinicalBorder bg-white rounded px-2.5 py-1.5 text-secondaryText text-[12.5px] font-semibold focus:outline-none cursor-pointer"
+          >
+            <option value="">All Statuses</option>
+            <option value="PENDING">Pending</option>
+            <option value="ACTIVE">Active</option>
+            <option value="SUSPENDED">Suspended</option>
+            <option value="REJECTED">Rejected</option>
+          </select>
         </div>
 
       </div>
@@ -118,7 +166,11 @@ export default function SuperOrgsPage() {
       {/* Organizations Grid Table */}
       <div className="bg-white border border-clinicalBorder rounded-lg shadow-sm overflow-hidden">
         
-        {filteredOrgs.length === 0 ? (
+        {loading ? (
+          <div className="py-12 text-center text-secondaryText text-[13.5px]">
+            Loading organizations...
+          </div>
+        ) : orgs.length === 0 ? (
           <div className="py-12 text-center text-secondaryText text-[13.5px]">
             No organizations match the search criteria.
           </div>
@@ -137,20 +189,22 @@ export default function SuperOrgsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-clinicalBg">
-                {filteredOrgs.map((org) => (
+                {orgs.map((org) => (
                   <tr key={org.id} className="hover:bg-clinicalBg/45 transition-colors">
                     <td className="py-3.5 px-4 font-bold text-primaryNavy flex items-center gap-2">
                       <Building2 className="w-4 h-4 text-[#2878A5] shrink-0" />
                       <span>{org.name}</span>
                     </td>
                     <td className="py-3.5 px-4 text-secondaryText font-semibold capitalize text-[12px]">{org.type.toLowerCase()}</td>
-                    <td className="py-3.5 px-4 text-secondaryText">{org.city}</td>
-                    <td className="py-3.5 px-4 text-secondaryText">{org.country}</td>
+                    <td className="py-3.5 px-4 text-secondaryText">{org.city || 'N/A'}</td>
+                    <td className="py-3.5 px-4 text-secondaryText">{org.country || 'N/A'}</td>
                     <td className="py-3.5 px-4">
                       <span
                         className={`inline-flex px-2 py-0.5 text-[10px] font-bold rounded border uppercase tracking-wider ${
                           org.status === 'ACTIVE'
                             ? 'bg-success/10 border-success/35 text-success'
+                            : org.status === 'PENDING'
+                            ? 'bg-warning/10 border-warning/35 text-[#c28400]'
                             : 'bg-critical/10 border-critical/35 text-critical'
                         }`}
                       >
@@ -161,26 +215,45 @@ export default function SuperOrgsPage() {
                       {new Date(org.createdAt).toLocaleDateString()}
                     </td>
                     <td className="py-3.5 px-4 text-right">
-                      <button
-                        onClick={() => handleToggleStatus(org.id, org.status)}
-                        className={`inline-flex items-center gap-1 font-bold text-[12px] transition-all ${
-                          org.status === 'ACTIVE'
-                            ? 'text-[#B75454] hover:text-red-800'
-                            : 'text-[#4C8B72] hover:text-emerald-800'
-                        }`}
-                      >
-                        {org.status === 'ACTIVE' ? (
-                          <>
-                            <Ban className="w-3.5 h-3.5" />
-                            <span>Suspend</span>
-                          </>
-                        ) : (
-                          <>
+                      {org.status === 'PENDING' ? (
+                        <div className="inline-flex gap-2">
+                          <button
+                            onClick={() => handleUpdateStatus(org.id, 'ACTIVE')}
+                            className="inline-flex items-center gap-1 font-bold text-[12px] text-[#4C8B72] hover:text-emerald-800 transition-all"
+                          >
                             <Check className="w-3.5 h-3.5" />
-                            <span>Activate</span>
-                          </>
-                        )}
-                      </button>
+                            <span>Approve</span>
+                          </button>
+                          <button
+                            onClick={() => handleUpdateStatus(org.id, 'REJECTED')}
+                            className="inline-flex items-center gap-1 font-bold text-[12px] text-[#B75454] hover:text-red-800 transition-all"
+                          >
+                            <Ban className="w-3.5 h-3.5" />
+                            <span>Reject</span>
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          onClick={() => handleUpdateStatus(org.id, org.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE')}
+                          className={`inline-flex items-center gap-1 font-bold text-[12px] transition-all ${
+                            org.status === 'ACTIVE'
+                              ? 'text-[#B75454] hover:text-red-800'
+                              : 'text-[#4C8B72] hover:text-emerald-800'
+                          }`}
+                        >
+                          {org.status === 'ACTIVE' ? (
+                            <>
+                              <Ban className="w-3.5 h-3.5" />
+                              <span>Suspend</span>
+                            </>
+                          ) : (
+                            <>
+                              <Check className="w-3.5 h-3.5" />
+                              <span>Activate</span>
+                            </>
+                          )}
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -205,6 +278,13 @@ export default function SuperOrgsPage() {
             <h3 className="text-lg font-extrabold text-primaryNavy tracking-tight border-b border-clinicalBg pb-3 mb-4 text-left">
               Register New Organization
             </h3>
+
+            {errorMessage && (
+              <div className="mb-4 bg-critical/10 border border-critical/35 text-critical p-2.5 rounded text-[12px] flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <span>{errorMessage}</span>
+              </div>
+            )}
 
             <form onSubmit={handleAddOrgSubmit} className="space-y-4 text-left">
               <div className="flex flex-col space-y-1">

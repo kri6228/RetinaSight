@@ -1,28 +1,35 @@
 import { useEffect, useState } from 'react'
-import { Search, ShieldAlert, Clock } from 'lucide-react'
-import { dbSim, AuditLog } from './mockData'
+import { Search, ShieldAlert, Clock, Loader2 } from 'lucide-react'
+import { api } from '../../lib/api'
 
 export default function SuperAuditPage() {
-  const [logs, setLogs] = useState<AuditLog[]>([])
+  const [logs, setLogs] = useState<any[]>([])
   const [search, setSearch] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [errorMessage, setErrorMessage] = useState('')
+
+  const fetchAuditLogs = async () => {
+    setLoading(true)
+    setErrorMessage('')
+    try {
+      const res = await api.getAuditLogs({
+        search: search || undefined,
+        page: 1,
+        limit: 100
+      })
+      if (res.success && res.data) {
+        setLogs(res.data.logs || [])
+      }
+    } catch (err: any) {
+      setErrorMessage(err.message || 'Failed to retrieve system audit logs.')
+    } finally {
+      setLoading(false)
+    }
+  }
 
   useEffect(() => {
-    // Read global audit logs from simulator
-    setLogs(dbSim.getAuditLogs())
-
-    // Update dynamically
-    const interval = setInterval(() => {
-      setLogs(dbSim.getAuditLogs())
-    }, 2000)
-    return () => clearInterval(interval)
-  }, [])
-
-  const filteredLogs = logs.filter(
-    (l) =>
-      l.actorName.toLowerCase().includes(search.toLowerCase()) ||
-      l.action.toLowerCase().includes(search.toLowerCase()) ||
-      l.resource.toLowerCase().includes(search.toLowerCase())
-  )
+    fetchAuditLogs()
+  }, [search])
 
   const getActionStyles = (action: string) => {
     if (action.includes('CREATED') || action.includes('UPLOADED')) {
@@ -64,10 +71,22 @@ export default function SuperAuditPage() {
         </div>
       </div>
 
+      {/* Error Message */}
+      {errorMessage && (
+        <div className="bg-critical/10 border border-critical/20 text-critical text-[13px] p-3.5 rounded-lg font-medium">
+          {errorMessage}
+        </div>
+      )}
+
       {/* Logs timeline layout */}
-      <div className="bg-white border border-clinicalBorder rounded-lg shadow-sm overflow-hidden">
-        {filteredLogs.length === 0 ? (
-          <div className="py-12 text-center text-secondaryText text-[13.5px]">
+      <div className="bg-white border border-clinicalBorder rounded-lg shadow-sm overflow-hidden min-h-[250px] relative flex flex-col justify-between">
+        {loading ? (
+          <div className="flex flex-col items-center justify-center py-20 gap-2 text-secondaryText">
+            <Loader2 className="w-8 h-8 animate-spin text-medicalBlue" />
+            <span className="text-[13px] font-medium">Loading system audit trails...</span>
+          </div>
+        ) : logs.length === 0 ? (
+          <div className="py-20 text-center text-secondaryText text-[13.5px]">
             No platform events recorded match the query.
           </div>
         ) : (
@@ -83,28 +102,33 @@ export default function SuperAuditPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-clinicalBg">
-                {filteredLogs.map((log) => (
-                  <tr key={log.id} className="hover:bg-clinicalBg/45 transition-colors">
-                    <td className="py-3.5 px-4 font-mono text-[11px] text-secondaryText">{log.id}</td>
-                    <td className="py-3.5 px-4 font-bold text-primaryNavy">{log.actorName}</td>
-                    <td className="py-3.5 px-4">
-                      <span className={`inline-flex px-2 py-0.5 rounded border text-[10.5px] font-bold uppercase tracking-wider ${getActionStyles(log.action)}`}>
-                        {log.action.replace('_', ' ')}
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-4 text-secondaryText font-medium">{log.resource}</td>
-                    <td className="py-3.5 px-4 text-secondaryText/80">
-                      <span className="inline-flex items-center gap-1 text-[11.5px]">
-                        <Clock className="w-3.5 h-3.5 text-secondaryText/50 shrink-0" />
-                        {new Date(log.createdAt).toLocaleString()}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
+                {logs.map((log) => {
+                  const actorName = log.actor ? `${log.actor.firstName} ${log.actor.lastName}` : 'System'
+                  
+                  return (
+                    <tr key={log.id} className="hover:bg-clinicalBg/45 transition-colors">
+                      <td className="py-3.5 px-4 font-mono text-[11px] text-secondaryText">#{log.id.substring(0, 8).toUpperCase()}</td>
+                      <td className="py-3.5 px-4 font-bold text-primaryNavy">{actorName}</td>
+                      <td className="py-3.5 px-4">
+                        <span className={`inline-flex px-2 py-0.5 rounded border text-[10.5px] font-bold uppercase tracking-wider ${getActionStyles(log.action)}`}>
+                          {log.action.replace(/_/g, ' ')}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-4 text-secondaryText font-semibold">{log.entityType} ({log.entityId.substring(0, 8)})</td>
+                      <td className="py-3.5 px-4 text-secondaryText/80">
+                        <span className="inline-flex items-center gap-1 text-[11.5px]">
+                          <Clock className="w-3.5 h-3.5 text-secondaryText/50 shrink-0" />
+                          {new Date(log.createdAt).toLocaleString()}
+                        </span>
+                      </td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           </div>
         )}
+
       </div>
 
     </div>

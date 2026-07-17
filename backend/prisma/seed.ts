@@ -59,7 +59,11 @@ async function main(): Promise<void> {
   // This ensures repeat runs are safe.
   const superAdmin = await prisma.user.upsert({
     where: { email },
-    update: {}, // No-op if already exists — do not overwrite existing hash
+    update: {
+      passwordHash,
+      firstName,
+      lastName,
+    }, // Updates existing user to match settings in .env
     create: {
       email,
       passwordHash,

@@ -1,12 +1,14 @@
 import { Router } from 'express';
 import { authenticate } from '../middleware/auth.middleware';
 import { requireRole } from '../middleware/role.middleware';
+import { requireActiveOrg } from '../middleware/org.middleware';
 import * as patientController from '../controllers/patient.controller';
 
 const router = Router();
 
 // Secure all patient routes using the authentication middleware
 router.use(authenticate);
+router.use(requireActiveOrg);
 
 // POST /api/v1/patients — DOCTOR, LAB_ASSISTANT only
 router.post(

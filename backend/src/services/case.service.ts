@@ -210,6 +210,17 @@ export const listCases = async (organizationId: string, query: ListCasesQueryInp
             type: true,
           },
         },
+        prediction: true,
+        doctorReview: {
+          include: {
+            doctor: {
+              select: {
+                firstName: true,
+                lastName: true,
+              },
+            },
+          },
+        },
       },
     }),
     prisma.patientCase.count({ where }),

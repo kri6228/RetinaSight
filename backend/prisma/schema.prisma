@@ -16,6 +16,7 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 
 // =============================================================================
@@ -28,9 +29,11 @@ enum OrganizationType {
 }
 
 enum OrganizationStatus {
+  PENDING
   ACTIVE
   INACTIVE
   SUSPENDED
+  REJECTED
 }
 
 enum UserRole {
@@ -128,7 +131,7 @@ model Organization {
   id     String             @id @default(uuid()) @db.Uuid
   name   String
   type   OrganizationType
-  status OrganizationStatus @default(ACTIVE)
+  status OrganizationStatus @default(PENDING)
 
   // Contact & location (all optional — not all orgs will have all details initially)
   address    String?
@@ -143,10 +146,11 @@ model Organization {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   // Relations
-  users     User[]
-  patients  Patient[]
-  cases     PatientCase[]
-  auditLogs AuditLog[]
+  users       User[]
+  patients    Patient[]
+  cases       PatientCase[]
+  auditLogs   AuditLog[]
+  invitations Invitation[]
 
   @@index([status])
   @@index([type])
@@ -387,4 +391,29 @@ model AuditLog {
   @@index([entityType, entityId])
   @@index([createdAt])
   @@map("audit_logs")
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  EXPIRED
+}
+
+model Invitation {
+  id             String           @id @default(uuid()) @db.Uuid
+  organizationId String           @map("organization_id") @db.Uuid
+  email          String
+  role           UserRole
+  token          String           @unique
+  status         InvitationStatus @default(PENDING)
+  expiresAt      DateTime         @map("expires_at")
+  createdAt      DateTime         @default(now()) @map("created_at")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
+
+  // Relations
+  organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([token])
+  @@index([email])
+  @@map("invitations")
 }

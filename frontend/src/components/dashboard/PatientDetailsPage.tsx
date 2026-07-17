@@ -1,41 +1,69 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams, useNavigate } from 'react-router-dom'
-import { ArrowLeft, FilePlus, Calendar, Mail, Phone, MapPin, Clock, ArrowRight, User } from 'lucide-react'
-import { dbSim, Patient, Screening } from './mockData'
+import { ArrowLeft, FilePlus, Calendar, Mail, Phone, MapPin, Clock, ArrowRight, User, Loader2 } from 'lucide-react'
+import { api } from '../../lib/api'
 import { SeverityBadge, CaseStatusBadge } from './shared/StatusBadges'
 
 export default function PatientDetailsPage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
 
-  const [patient, setPatient] = useState<Patient | null>(null)
-  const [screenings, setScreenings] = useState<Screening[]>([])
+  const [patient, setPatient] = useState<any | null>(null)
+  const [screenings, setScreenings] = useState<any[]>([])
+  const [loading, setLoading] = useState(false)
+  const [errorMessage, setErrorMessage] = useState('')
 
   useEffect(() => {
-    if (id) {
-      const p = dbSim.getPatientById(id)
-      if (p) {
-        setPatient(p)
-        setScreenings(dbSim.getScreeningsForPatient(id))
-      } else {
-        navigate('/dashboard/patients')
+    const fetchPatientDetails = async () => {
+      if (!id) return
+      setLoading(true)
+      setErrorMessage('')
+      try {
+        const res = await api.getPatient(id)
+        if (res.success && res.data) {
+          setPatient(res.data.patient)
+          setScreenings(res.data.patient.cases || [])
+        } else {
+          navigate('/dashboard/patients')
+        }
+      } catch (err: any) {
+        setErrorMessage(err.message || 'Failed to fetch patient details.')
+      } finally {
+        setLoading(false)
       }
     }
+
+    fetchPatientDetails()
   }, [id, navigate])
 
-  if (!patient) {
+  if (loading) {
     return (
-      <div className="py-12 text-center text-secondaryText text-[14px]">
-        Loading patient profile details...
+      <div className="py-24 text-center text-secondaryText flex flex-col items-center justify-center gap-2">
+        <Loader2 className="w-8 h-8 animate-spin text-medicalBlue" />
+        <span className="text-[13px] font-medium">Loading patient profile...</span>
+      </div>
+    )
+  }
+
+  if (errorMessage || !patient) {
+    return (
+      <div className="py-12 text-center max-w-md mx-auto space-y-4">
+        <div className="bg-critical/10 border border-critical/20 text-critical text-[13px] p-3.5 rounded-lg font-medium">
+          {errorMessage || 'Patient profile could not be found.'}
+        </div>
+        <Link to="/dashboard/patients" className="inline-flex items-center gap-1.5 text-medicalBlue hover:underline text-[13px] font-bold">
+          <ArrowLeft className="w-4 h-4" />
+          <span>Return to Patients Directory</span>
+        </Link>
       </div>
     )
   }
 
   // Calculate Age
-  const birthYear = new Date(patient.dateOfBirth).getFullYear()
-  const age = new Date().getFullYear() - birthYear
+  const birthYear = patient.dateOfBirth ? new Date(patient.dateOfBirth).getFullYear() : null
+  const age = birthYear ? new Date().getFullYear() - birthYear : 'N/A'
 
-  const latestScreening = screenings[0] // Sort is descending in dbSim simulator
+  const latestScreening = screenings[0]
 
   return (
     <div className="space-y-6 text-left pb-10">
@@ -142,22 +170,29 @@ export default function PatientDetailsPage() {
               Latest AI Assessment
             </h3>
 
-            {latestScreening ? (
+            {latestScreening && latestScreening.prediction ? (
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 py-2">
                 <div className="space-y-1">
                   <span className="text-[10px] uppercase font-bold text-secondaryText/50 block">DR Severity Level</span>
-                  <SeverityBadge severity={latestScreening.predictedClass} />
+                  <SeverityBadge severity={latestScreening.prediction.predictedClass} />
                 </div>
                 
                 <div className="space-y-1">
                   <span className="text-[10px] uppercase font-bold text-secondaryText/50 block">Prediction Confidence</span>
-                  <strong className="text-[14px] text-[#238B8E] font-bold font-mono">{(latestScreening.confidence * 100).toFixed(1)}%</strong>
+                  <strong className="text-[14px] text-[#238B8E] font-bold font-mono">{(latestScreening.prediction.confidence * 100).toFixed(1)}%</strong>
                 </div>
 
                 <div className="space-y-1">
                   <span className="text-[10px] uppercase font-bold text-secondaryText/50 block">Diagnostic Status</span>
                   <CaseStatusBadge status={latestScreening.status} />
                 </div>
+              </div>
+            ) : latestScreening ? (
+              <div className="py-4 text-secondaryText text-[13px] flex items-center justify-between">
+                <span>Retinal image uploaded. Inference is ready to be run.</span>
+                <Link to={`/dashboard/history/${latestScreening.id}`} className="px-3.5 py-1.5 bg-[#238B8E] text-white rounded text-[12px] font-bold">
+                  View Case
+                </Link>
               </div>
             ) : (
               <div className="py-4 text-secondaryText text-[13px]">
@@ -178,46 +213,54 @@ export default function PatientDetailsPage() {
               </div>
             ) : (
               <div className="relative border-l-2 border-clinicalBorder pl-6 space-y-6 ml-2 text-left">
-                {screenings.map((scr) => (
-                  <div key={scr.id} className="relative">
-                    {/* Circle Node indicator */}
-                    <div className="absolute -left-[31px] top-1 w-4 h-4 rounded-full border-2 border-medicalBlue bg-white flex items-center justify-center shrink-0" />
-                    
-                    <div className="bg-[#FAFBFA] border border-clinicalBorder rounded-lg p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 hover:bg-white transition-all duration-150">
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2">
-                          <strong className="text-[13.5px] text-primaryNavy font-mono uppercase">Case {scr.id.toUpperCase()}</strong>
-                          <SeverityBadge severity={scr.predictedClass} />
-                          <CaseStatusBadge status={scr.status} />
-                        </div>
-                        
-                        <div className="flex items-center gap-3 text-[11px] text-secondaryText/70">
-                          <span className="flex items-center gap-1">
-                            <Clock className="w-3.5 h-3.5" />
-                            {new Date(scr.date).toLocaleDateString()} at {new Date(scr.date).toLocaleTimeString()}
-                          </span>
-                          {scr.reviewedBy && (
-                            <span>Reviewed by {scr.reviewedBy}</span>
+                {screenings.map((scr) => {
+                  const hasPred = scr.prediction !== null && scr.prediction !== undefined
+                  const review = scr.doctorReview
+                  const doctorName = review && review.doctor ? `Dr. ${review.doctor.firstName} ${review.doctor.lastName}` : null
+                  
+                  return (
+                    <div key={scr.id} className="relative">
+                      {/* Circle Node indicator */}
+                      <div className="absolute -left-[31px] top-1 w-4 h-4 rounded-full border-2 border-medicalBlue bg-white flex items-center justify-center shrink-0" />
+                      
+                      <div className="bg-[#FAFBFA] border border-clinicalBorder rounded-lg p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 hover:bg-white transition-all duration-150">
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <strong className="text-[12px] text-primaryNavy font-mono uppercase bg-clinicalBg px-1.5 py-0.5 rounded">
+                              ID: {scr.id.substring(0, 8)}...
+                            </strong>
+                            {hasPred && <SeverityBadge severity={scr.prediction.predictedClass} />}
+                            <CaseStatusBadge status={scr.status} />
+                          </div>
+                          
+                          <div className="flex items-center gap-3 text-[11px] text-secondaryText/70 mt-1">
+                            <span className="flex items-center gap-1">
+                              <Clock className="w-3.5 h-3.5" />
+                              {new Date(scr.createdAt).toLocaleDateString()} at {new Date(scr.createdAt).toLocaleTimeString()}
+                            </span>
+                            {doctorName && (
+                              <span>Reviewed by {doctorName}</span>
+                            )}
+                          </div>
+
+                          {review?.notes && (
+                            <p className="text-[11.5px] text-secondaryText bg-white p-2.5 rounded border border-clinicalBorder/60 mt-2 italic">
+                              "{review.notes}"
+                            </p>
                           )}
                         </div>
 
-                        {scr.clinicalNotes && (
-                          <p className="text-[11.5px] text-secondaryText bg-white p-2.5 rounded border border-clinicalBorder/60 mt-2 italic">
-                            "{scr.clinicalNotes}"
-                          </p>
-                        )}
+                        <Link
+                          to={`/dashboard/history/${scr.id}`}
+                          className="inline-flex items-center gap-1 text-[12.5px] text-medicalBlue hover:text-primaryNavy font-bold transition-all shrink-0 ml-auto sm:ml-0"
+                        >
+                          <span>Inspect Results</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </Link>
                       </div>
-
-                      <Link
-                        to={`/dashboard/history/${scr.id}`}
-                        className="inline-flex items-center gap-1 text-[12.5px] text-medicalBlue hover:text-primaryNavy font-bold transition-all shrink-0"
-                      >
-                        <span>Inspect Results</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </Link>
                     </div>
-                  </div>
-                ))}
+                  )
+                })}
               </div>
             )}
 

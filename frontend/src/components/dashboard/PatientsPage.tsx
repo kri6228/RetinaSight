@@ -1,18 +1,22 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Search, Plus, Filter, ChevronLeft, ChevronRight, X } from 'lucide-react'
-import { dbSim, Patient } from './mockData'
+import { Search, Plus, Filter, ChevronLeft, ChevronRight, X, Loader2 } from 'lucide-react'
+import { api } from '../../lib/api'
 
 export default function PatientsPage() {
+  const role = localStorage.getItem('retinasight_role') || ''
   
   // Database State
-  const [patients, setPatients] = useState<Patient[]>([])
+  const [patients, setPatients] = useState<any[]>([])
+  const [loading, setLoading] = useState(false)
+  const [errorMessage, setErrorMessage] = useState('')
   
   // Search & Filter state
   const [search, setSearch] = useState('')
   const [genderFilter, setGenderFilter] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
   const [currentPage, setCurrentPage] = useState(1)
+  const [totalPages, setTotalPages] = useState(1)
   const itemsPerPage = 5
 
   // Add Patient Modal State
@@ -21,40 +25,37 @@ export default function PatientsPage() {
     firstName: '',
     lastName: '',
     dateOfBirth: '',
-    gender: 'MALE' as Patient['gender'],
+    gender: 'MALE' as any,
     phone: '',
     email: '',
     address: ''
   })
   const [modalErrors, setModalErrors] = useState<Record<string, string>>({})
+  const [submitting, setSubmitting] = useState(false)
 
-  const fetchPatients = () => {
-    setPatients(dbSim.getPatients())
+  const fetchPatients = async () => {
+    setLoading(true)
+    setErrorMessage('')
+    try {
+      const res = await api.getPatients({
+        search,
+        page: currentPage,
+        limit: itemsPerPage
+      })
+      if (res.success && res.data) {
+        setPatients(res.data.patients || [])
+        setTotalPages(res.data.pagination?.totalPages || 1)
+      }
+    } catch (err: any) {
+      setErrorMessage(err.message || 'Failed to fetch patients.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   useEffect(() => {
     fetchPatients()
-  }, [])
-
-  // Filtering Logic
-  const filteredPatients = patients.filter((p) => {
-    const nameMatch = `${p.firstName} ${p.lastName}`.toLowerCase().includes(search.toLowerCase()) ||
-                      p.patientCode.toLowerCase().includes(search.toLowerCase()) ||
-                      (p.phone && p.phone.includes(search))
-    
-    const genderMatch = genderFilter ? p.gender === genderFilter : true
-    
-    const statusMatch = statusFilter
-      ? p.latestDRStatus && p.latestDRStatus.toLowerCase().includes(statusFilter.toLowerCase())
-      : true
-
-    return nameMatch && genderMatch && statusMatch
-  })
-
-  // Pagination Logic
-  const totalPages = Math.ceil(filteredPatients.length / itemsPerPage)
-  const startIndex = (currentPage - 1) * itemsPerPage
-  const paginatedPatients = filteredPatients.slice(startIndex, startIndex + itemsPerPage)
+  }, [currentPage, search])
 
   const handlePageChange = (page: number) => {
     if (page >= 1 && page <= totalPages) {
@@ -80,27 +81,41 @@ export default function PatientsPage() {
     return Object.keys(errs).length === 0
   }
 
-  const handleAddPatient = (e: React.FormEvent) => {
+  const handleAddPatient = async (e: React.FormEvent) => {
     e.preventDefault()
     const isValid = validateAddForm()
     if (!isValid) return
 
-    dbSim.addPatient(newPatient)
-    fetchPatients()
-    setShowAddModal(false)
-    
-    // Reset Form
-    setNewPatient({
-      firstName: '',
-      lastName: '',
-      dateOfBirth: '',
-      gender: 'MALE',
-      phone: '',
-      email: '',
-      address: ''
-    })
-    setModalErrors({})
-    setCurrentPage(1)
+    setSubmitting(true)
+    try {
+      const payload = {
+        ...newPatient,
+        gender: newPatient.gender || null,
+        phone: newPatient.phone || null,
+        email: newPatient.email || null,
+        address: newPatient.address || null
+      }
+      await api.createPatient(payload)
+      setShowAddModal(false)
+      
+      // Reset Form
+      setNewPatient({
+        firstName: '',
+        lastName: '',
+        dateOfBirth: '',
+        gender: 'MALE',
+        phone: '',
+        email: '',
+        address: ''
+      })
+      setModalErrors({})
+      setCurrentPage(1)
+      fetchPatients()
+    } catch (err: any) {
+      setModalErrors({ general: err.message || 'Failed to create patient record.' })
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -113,13 +128,15 @@ export default function PatientsPage() {
           <p className="text-[13px] text-secondaryText mt-0.5">Manage patients records and start diagnostic workflows.</p>
         </div>
         
-        <button
-          onClick={() => setShowAddModal(true)}
-          className="inline-flex items-center gap-1.5 bg-[#238B8E] hover:bg-[#163A5F] text-white font-bold px-4 py-2.5 rounded shadow-sm text-[13px] transition-all"
-        >
-          <Plus className="w-4.5 h-4.5" />
-          <span>Add Patient</span>
-        </button>
+        {role !== 'HOSPITAL_ADMIN' && (
+          <button
+            onClick={() => setShowAddModal(true)}
+            className="inline-flex items-center gap-1.5 bg-[#238B8E] hover:bg-[#163A5F] text-white font-bold px-4 py-2.5 rounded shadow-sm text-[13px] transition-all"
+          >
+            <Plus className="w-4.5 h-4.5" />
+            <span>Add Patient</span>
+          </button>
+        )}
       </div>
 
       {/* Filter panel */}
@@ -185,11 +202,23 @@ export default function PatientsPage() {
 
       </div>
 
+      {/* Error Message Alert */}
+      {errorMessage && (
+        <div className="bg-critical/10 border border-critical/20 text-critical text-[13px] p-3.5 rounded-lg font-medium">
+          {errorMessage}
+        </div>
+      )}
+
       {/* Patients Data Table Grid */}
-      <div className="bg-white border border-clinicalBorder rounded-lg shadow-sm overflow-hidden">
+      <div className="bg-white border border-clinicalBorder rounded-lg shadow-sm overflow-hidden min-h-[250px] flex flex-col justify-between relative">
         
-        {paginatedPatients.length === 0 ? (
-          <div className="py-12 text-center text-secondaryText text-[13.5px]">
+        {loading ? (
+          <div className="flex flex-col items-center justify-center py-20 gap-2 text-secondaryText">
+            <Loader2 className="w-8 h-8 animate-spin text-medicalBlue" />
+            <span className="text-[13px] font-medium">Loading patients directory...</span>
+          </div>
+        ) : patients.length === 0 ? (
+          <div className="py-20 text-center text-secondaryText text-[13.5px]">
             No patients match the search or filter parameters.
           </div>
         ) : (
@@ -209,10 +238,12 @@ export default function PatientsPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-clinicalBg">
-                  {paginatedPatients.map((p) => {
-                    // Calculate Age
-                    const birthYear = new Date(p.dateOfBirth).getFullYear()
-                    const age = new Date().getFullYear() - birthYear
+                  {patients.map((p) => {
+                    const latestCase = p.cases?.[0]
+                    const lastScreeningDate = latestCase?.createdAt
+                    const latestDRStatus = latestCase?.prediction?.prediction
+                    const birthYear = p.dateOfBirth ? new Date(p.dateOfBirth).getFullYear() : null
+                    const age = birthYear ? new Date().getFullYear() - birthYear : 'N/A'
                     
                     return (
                       <tr key={p.id} className="hover:bg-clinicalBg/45 transition-colors">
@@ -221,17 +252,17 @@ export default function PatientsPage() {
                           {p.firstName} {p.lastName}
                         </td>
                         <td className="py-3.5 px-4 text-secondaryText">
-                          {p.dateOfBirth} ({age} yrs)
+                          {p.dateOfBirth ? `${new Date(p.dateOfBirth).toLocaleDateString()} (${age} yrs)` : 'N/A'}
                         </td>
-                        <td className="py-3.5 px-4 text-secondaryText capitalize">{p.gender.toLowerCase()}</td>
-                        <td className="py-3.5 px-4 text-secondaryText">{p.phone}</td>
+                        <td className="py-3.5 px-4 text-secondaryText capitalize">{p.gender ? p.gender.toLowerCase() : 'N/A'}</td>
+                        <td className="py-3.5 px-4 text-secondaryText">{p.phone || 'N/A'}</td>
                         <td className="py-3.5 px-4 text-secondaryText">
-                          {p.lastScreeningDate ? new Date(p.lastScreeningDate).toLocaleDateString() : 'Never'}
+                          {lastScreeningDate ? new Date(lastScreeningDate).toLocaleDateString() : 'Never'}
                         </td>
                         <td className="py-3.5 px-4">
-                          {p.latestDRStatus ? (
+                          {latestDRStatus ? (
                             <span className="inline-flex px-2 py-0.5 text-[10.5px] font-bold rounded border bg-warning/5 border-warning/20 text-[#C58A3B]">
-                              {p.latestDRStatus}
+                              {latestDRStatus.replace('_', ' ')}
                             </span>
                           ) : (
                             <span className="text-secondaryText/45 text-[11px]">—</span>
@@ -264,9 +295,8 @@ export default function PatientsPage() {
             {totalPages > 1 && (
               <div className="flex items-center justify-between border-t border-clinicalBorder bg-[#FAFBFA] px-4 py-3 shrink-0">
                 <span className="text-[12px] text-secondaryText font-medium">
-                  Showing <strong className="text-primaryNavy">{startIndex + 1}</strong> to{' '}
-                  <strong className="text-primaryNavy">{Math.min(startIndex + itemsPerPage, filteredPatients.length)}</strong> of{' '}
-                  <strong className="text-primaryNavy">{filteredPatients.length}</strong> patients
+                  Showing Page <strong className="text-primaryNavy">{currentPage}</strong> of{' '}
+                  <strong className="text-primaryNavy">{totalPages}</strong>
                 </span>
                 
                 <div className="flex items-center gap-1.5">
@@ -319,6 +349,12 @@ export default function PatientsPage() {
             <h3 className="text-lg font-extrabold text-primaryNavy tracking-tight border-b border-clinicalBg pb-3 mb-4 text-left">
               Register New Patient
             </h3>
+
+            {modalErrors.general && (
+              <div className="bg-critical/10 border border-critical/20 text-critical text-[12px] p-2.5 rounded mb-3 font-semibold text-left">
+                {modalErrors.general}
+              </div>
+            )}
 
             <form onSubmit={handleAddPatient} className="space-y-4 text-left">
               <div className="grid grid-cols-2 gap-4">
@@ -409,15 +445,18 @@ export default function PatientsPage() {
                 <button
                   type="button"
                   onClick={() => setShowAddModal(false)}
-                  className="px-4 py-2 border rounded font-semibold text-secondaryText hover:bg-clinicalBg hover:text-primaryNavy transition-all text-[12.5px]"
+                  disabled={submitting}
+                  className="px-4 py-2 border rounded font-semibold text-secondaryText hover:bg-clinicalBg hover:text-primaryNavy disabled:opacity-50 transition-all text-[12.5px]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-[#238B8E] hover:bg-primaryNavy text-white font-bold rounded shadow-sm transition-all text-[12.5px]"
+                  disabled={submitting}
+                  className="px-4 py-2 bg-[#238B8E] hover:bg-primaryNavy disabled:bg-secondaryText/40 text-white font-bold rounded shadow-sm transition-all text-[12.5px] inline-flex items-center gap-1.5"
                 >
-                  Register Patient
+                  {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  <span>{submitting ? 'Registering...' : 'Register Patient'}</span>
                 </button>
               </div>
             </form>

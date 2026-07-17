@@ -8,6 +8,7 @@ export interface SafeUser {
   email: string;
   role: UserRole;
   status: UserStatus;
+  organizationStatus: string | null;
 }
 
 export interface JwtPayload {

@@ -12,12 +12,12 @@ import {
   Bar,
   Cell
 } from 'recharts'
-import { dbSim, Screening } from './mockData'
+import { api } from '../../lib/api'
 import { SeverityBadge } from './shared/StatusBadges'
 
 export default function DashboardHome() {
   const [userName, setUserName] = useState('Dr. Sarah Jenkins')
-  const [awaitingList, setAwaitingList] = useState<Screening[]>([])
+  const [awaitingList, setAwaitingList] = useState<any[]>([])
   const [stats, setStats] = useState({
     totalPatients: 0,
     monthlyScreenings: 0,
@@ -25,49 +25,98 @@ export default function DashboardHome() {
     highRisk: 0
   })
 
+  const [severityDistribution, setSeverityDistribution] = useState<any[]>([
+    { name: 'No DR', count: 0, color: '#4C8B72' },
+    { name: 'Mild', count: 0, color: '#2878A5' },
+    { name: 'Moderate', count: 0, color: '#C58A3B' },
+    { name: 'Severe', count: 0, color: '#B75454' },
+    { name: 'Prolif. DR', count: 0, color: '#882a17' }
+  ])
+  const [screeningActivityData, setScreeningActivityData] = useState<any[]>([])
+
   // Synchronize dynamic updates and role triggers
   useEffect(() => {
     const storedName = localStorage.getItem('retinasight_name')
     if (storedName) setUserName(storedName)
 
-    const fetchDashboardState = () => {
-      const patients = dbSim.getPatients()
-      const screenings = dbSim.getScreenings()
-      const awaiting = screenings.filter((s) => s.status === 'PENDING')
-      const highRisk = screenings.filter((s) => s.predictedClass >= 3).length
-      
-      setAwaitingList(awaiting.slice(0, 4))
-      setStats({
-        totalPatients: patients.length,
-        monthlyScreenings: screenings.length,
-        awaitingReview: awaiting.length,
-        highRisk
-      })
+    const fetchDashboardState = async () => {
+      try {
+        const patientsRes = await api.getPatients({ page: 1, limit: 1 })
+
+        const allCases: any[] = []
+        let page = 1
+        let totalPages = 1
+
+        do {
+          const casesRes = await api.getCases({ page, limit: 100 })
+          if (!casesRes.success || !casesRes.data) {
+            break
+          }
+
+          const pageCases = casesRes.data.cases || []
+          allCases.push(...pageCases)
+          totalPages = casesRes.data.pagination?.totalPages || 1
+          page += 1
+        } while (page <= totalPages)
+
+        const awaiting = allCases.filter((c: any) => c.status === 'PREDICTED')
+        const highRisk = allCases.filter((c: any) => c.prediction && c.prediction.predictedClass >= 3).length
+
+        setAwaitingList(awaiting.slice(0, 4))
+        
+        const now = new Date()
+        const monthStart = new Date(now.getFullYear(), now.getMonth(), 1)
+        const monthlyScreenings = allCases.filter((c: any) => new Date(c.createdAt) >= monthStart).length
+
+        setStats({
+          totalPatients: patientsRes.data?.pagination?.totalItems || 0,
+          monthlyScreenings,
+          awaitingReview: awaiting.length,
+          highRisk
+        })
+
+        // Compute distribution counts from actual predictions.
+        const dist = [
+          { name: 'No DR', count: allCases.filter((c: any) => c.prediction?.predictedClass === 0).length, color: '#4C8B72' },
+          { name: 'Mild', count: allCases.filter((c: any) => c.prediction?.predictedClass === 1).length, color: '#2878A5' },
+          { name: 'Moderate', count: allCases.filter((c: any) => c.prediction?.predictedClass === 2).length, color: '#C58A3B' },
+          { name: 'Severe', count: allCases.filter((c: any) => c.prediction?.predictedClass === 3).length, color: '#B75454' },
+          { name: 'Prolif. DR', count: allCases.filter((c: any) => c.prediction?.predictedClass === 4).length, color: '#882a17' }
+        ]
+        setSeverityDistribution(dist)
+
+        const lastSevenDays = Array.from({ length: 7 }, (_, index) => {
+          const day = new Date(now)
+          day.setDate(now.getDate() - (6 - index))
+          day.setHours(0, 0, 0, 0)
+          return day
+        })
+
+        const activitySeries = lastSevenDays.map((day) => {
+          const dayEnd = new Date(day)
+          dayEnd.setDate(day.getDate() + 1)
+
+          const screenings = allCases.filter((c: any) => {
+            const createdAt = new Date(c.createdAt)
+            return createdAt >= day && createdAt < dayEnd
+          }).length
+
+          return {
+            name: day.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit' }),
+            screenings,
+          }
+        })
+
+        setScreeningActivityData(activitySeries)
+      } catch (err) {
+        console.error('Failed to load dashboard statistics', err)
+      }
     }
 
     fetchDashboardState()
-    const interval = setInterval(fetchDashboardState, 2000)
+    const interval = setInterval(fetchDashboardState, 5000)
     return () => clearInterval(interval)
   }, [])
-
-  // Chart Data
-  const screeningActivityData = [
-    { name: '07/08', screenings: 2 },
-    { name: '07/09', screenings: 4 },
-    { name: '07/10', screenings: 3 },
-    { name: '07/11', screenings: 6 },
-    { name: '07/12', screenings: 5 },
-    { name: '07/13', screenings: 8 },
-    { name: '07/14', screenings: 10 }
-  ]
-
-  const severityData = [
-    { name: 'No DR', count: dbSim.getScreenings().filter((s) => s.predictedClass === 0).length, color: '#4C8B72' },
-    { name: 'Mild', count: dbSim.getScreenings().filter((s) => s.predictedClass === 1).length, color: '#2878A5' },
-    { name: 'Moderate', count: dbSim.getScreenings().filter((s) => s.predictedClass === 2).length, color: '#C58A3B' },
-    { name: 'Severe', count: dbSim.getScreenings().filter((s) => s.predictedClass === 3).length, color: '#B75454' },
-    { name: 'Prolif. DR', count: dbSim.getScreenings().filter((s) => s.predictedClass === 4).length, color: '#882a17' }
-  ]
 
   return (
     <div className="space-y-6 text-left pb-10">
@@ -169,12 +218,12 @@ export default function DashboardHome() {
           <h3 className="text-[13px] font-bold text-primaryNavy uppercase tracking-wider mb-4">DR Severity Distribution</h3>
           <div className="h-[220px] w-full font-mono text-[10px]">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={severityData} margin={{ top: 5, right: 5, left: -25, bottom: 0 }}>
+              <BarChart data={severityDistribution} margin={{ top: 5, right: 5, left: -25, bottom: 0 }}>
                 <XAxis dataKey="name" stroke="#94A3B8" />
                 <YAxis stroke="#94A3B8" />
                 <Tooltip contentStyle={{ fontSize: '11px', fontFamily: 'monospace' }} />
                 <Bar dataKey="count" radius={[4, 4, 0, 0]}>
-                  {severityData.map((entry, index) => (
+                  {severityDistribution.map((entry, index) => (
                     <Cell key={`cell-${index}`} fill={entry.color} />
                   ))}
                 </Bar>
@@ -253,16 +302,22 @@ export default function DashboardHome() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-clinicalBg">
-                {awaitingList.map((scr) => (
-                  <tr key={scr.id} className="hover:bg-clinicalBg/50 transition-colors">
-                    <td className="py-3.5 font-bold text-primaryNavy">{scr.patientName}</td>
-                    <td className="py-3.5 font-mono text-secondaryText">{scr.patientCode}</td>
-                    <td className="py-3.5 text-secondaryText">{new Date(scr.date).toLocaleDateString()}</td>
-                    <td className="py-3.5">
-                      <SeverityBadge severity={scr.predictedClass} />
-                    </td>
-                    <td className="py-3.5 font-mono">{(scr.confidence * 100).toFixed(1)}%</td>
-                    <td className="py-3.5 text-right">
+                {awaitingList.map((scr) => {
+                  const patientName = scr.patient ? `${scr.patient.firstName} ${scr.patient.lastName}` : 'N/A'
+                  const patientCode = scr.patient?.patientCode || 'N/A'
+                  const predClass = scr.prediction?.predictedClass || 0
+                  const confidence = scr.prediction?.confidence || 0
+                  
+                  return (
+                    <tr key={scr.id} className="hover:bg-clinicalBg/50 transition-colors">
+                      <td className="py-3.5 font-bold text-primaryNavy">{patientName}</td>
+                      <td className="py-3.5 font-mono text-secondaryText">{patientCode}</td>
+                      <td className="py-3.5 text-secondaryText">{new Date(scr.createdAt).toLocaleDateString()}</td>
+                      <td className="py-3.5">
+                        <SeverityBadge severity={predClass} />
+                      </td>
+                      <td className="py-3.5 font-mono">{(confidence * 100).toFixed(1)}%</td>
+                      <td className="py-3.5 text-right">
                       <Link
                         to={`/dashboard/history/${scr.id}`}
                         className="inline-flex items-center gap-1.5 text-medicalBlue hover:text-primaryNavy font-bold transition-all"
@@ -272,7 +327,8 @@ export default function DashboardHome() {
                       </Link>
                     </td>
                   </tr>
-                ))}
+                  )
+                })}
               </tbody>
             </table>
           </div>

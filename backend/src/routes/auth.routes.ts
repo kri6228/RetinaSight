@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { login, getMe } from '../controllers/auth.controller';
+import { login, getMe, registerOrg } from '../controllers/auth.controller';
 import { authenticate } from '../middleware/auth.middleware';
 
 const router = Router();
@@ -9,6 +9,12 @@ const router = Router();
  * Public endpoint to sign in.
  */
 router.post('/login', login);
+
+/**
+ * POST /api/v1/auth/register-org
+ * Public endpoint to self-register a new organization and admin user.
+ */
+router.post('/register-org', registerOrg);
 
 /**
  * GET /api/v1/auth/me

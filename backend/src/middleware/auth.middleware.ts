@@ -74,6 +74,7 @@ export const authenticate = async (
       email: user.email,
       role: user.role,
       status: user.status,
+      organizationStatus: user.organization?.status || null,
     };
 
     next();

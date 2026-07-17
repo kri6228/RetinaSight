@@ -11,7 +11,7 @@ import {
   ArrowRight,
   UserPlus
 } from 'lucide-react'
-import { dbSim, Patient } from './mockData'
+import { api } from '../../lib/api'
 
 export default function NewScreeningPage() {
   const navigate = useNavigate()
@@ -20,13 +20,14 @@ export default function NewScreeningPage() {
 
   // Steps state: 1 = Select Patient, 2 = Upload Image, 3 = Review Image, 4 = AI Analysis
   const [step, setStep] = useState(1)
-  const [selectedPatient, setSelectedPatient] = useState<Patient | null>(null)
+  const [selectedPatient, setSelectedPatient] = useState<any | null>(null)
   
   // Step 1 states
   const [searchQuery, setSearchQuery] = useState('')
-  const [patientMatches, setPatientMatches] = useState<Patient[]>([])
+  const [patientMatches, setPatientMatches] = useState<any[]>([])
   
   // Step 2 states
+  const [imageFile, setImageFile] = useState<File | null>(null)
   const [imageSrc, setImageSrc] = useState<string>('')
   const [uploadError, setUploadError] = useState('')
 
@@ -37,29 +38,39 @@ export default function NewScreeningPage() {
   // Step 4 states: simulated processing logs
   const [logs, setLogs] = useState<string[]>([])
   const [analysisProgress, setAnalysisProgress] = useState(0)
+  const [errorMessage, setErrorMessage] = useState('')
 
   // Autoload patient if provided in URL queries
   useEffect(() => {
-    if (initialPatientId) {
-      const p = dbSim.getPatientById(initialPatientId)
-      if (p) {
-        setSelectedPatient(p)
-        setStep(2)
+    const loadInitialPatient = async () => {
+      if (initialPatientId) {
+        try {
+          const res = await api.getPatient(initialPatientId)
+          if (res.success && res.data?.patient) {
+            setSelectedPatient(res.data.patient)
+            setStep(2)
+          }
+        } catch (err) {
+          console.error('Failed to load initial patient', err)
+        }
       }
     }
+    loadInitialPatient()
   }, [initialPatientId])
 
   // Search filter
   useEffect(() => {
-    if (!searchQuery.trim()) {
-      setPatientMatches(dbSim.getPatients().slice(0, 4))
-      return
+    const searchPatients = async () => {
+      try {
+        const res = await api.getPatients({ search: searchQuery, page: 1, limit: 10 })
+        if (res.success && res.data) {
+          setPatientMatches(res.data.patients || [])
+        }
+      } catch (err) {
+        console.error('Failed to load search patients', err)
+      }
     }
-    const matches = dbSim.getPatients().filter((p) =>
-      `${p.firstName} ${p.lastName}`.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      p.patientCode.toLowerCase().includes(searchQuery.toLowerCase())
-    )
-    setPatientMatches(matches)
+    searchPatients()
   }, [searchQuery])
 
   // Step 2: Handle File Drop
@@ -73,54 +84,48 @@ export default function NewScreeningPage() {
       return
     }
     setUploadError('')
+    setImageFile(file)
     setImageSrc(URL.createObjectURL(file))
     setStep(3)
   }
 
-  // Step 4: Run AI analysis simulation pipeline logs
-  const runAnalysisSimulation = (patientObj: Patient) => {
+  // Step 4: Run AI analysis workflow
+  const runAnalysis = async (patientObj: any) => {
+    if (!imageFile) return
     setStep(4)
-    setLogs([])
-    setAnalysisProgress(0)
+    setLogs(['[' + new Date().toLocaleTimeString() + '] Initializing secure pipeline connection...'])
+    setAnalysisProgress(15)
+    setErrorMessage('')
 
-    const stages = [
-      { text: 'Establishing secure pipeline connection...', delay: 400, prog: 15 },
-      { text: 'Verifying fundus image quality metadata...', delay: 800, prog: 30 },
-      { text: 'Standardizing retinal image dimensions (256x256 crop)...', delay: 1200, prog: 45 },
-      { text: 'Executing convolutional feature extraction layers...', delay: 1700, prog: 65 },
-      { text: 'Generating Grad-CAM explainability localization heatmaps...', delay: 2100, prog: 85 },
-      { text: 'Finalizing classification severity matrices...', delay: 2500, prog: 98 },
-      { text: 'Case assessment compiled successfully. Routing to dashboard...', delay: 2800, prog: 100 }
-    ]
+    try {
+      // 1. Create PatientCase
+      setLogs((prev) => [...prev, '[' + new Date().toLocaleTimeString() + '] Registering clinical case record...'])
+      const caseRes = await api.createCase({
+        patientId: patientObj.id,
+        notes: 'Retinal DR Screening requested'
+      })
+      const caseId = caseRes.data.case.id
+      setAnalysisProgress(40)
 
-    stages.forEach((stage) => {
+      // 2. Upload Case Image
+      setLogs((prev) => [...prev, '[' + new Date().toLocaleTimeString() + '] Uploading raw retinal scan...'])
+      await api.uploadCaseImage(caseId, imageFile)
+      setAnalysisProgress(70)
+
+      // 3. Trigger Prediction
+      setLogs((prev) => [...prev, '[' + new Date().toLocaleTimeString() + '] Executing neural network inference & Grad-CAM...'])
+      await api.triggerPrediction(caseId)
+      setAnalysisProgress(100)
+      setLogs((prev) => [...prev, '[' + new Date().toLocaleTimeString() + '] Case saved. Directing to diagnostics board...'])
+
       setTimeout(() => {
-        setLogs((prev) => [...prev, `[${new Date().toLocaleTimeString()}] ${stage.text}`])
-        setAnalysisProgress(stage.prog)
-        
-        // Final completion callback: add screening and redirect
-        if (stage.prog === 100) {
-          setTimeout(() => {
-            // Generate a random prediction class (0 to 4)
-            const randomClass = Math.floor(Math.random() * 5) as 0 | 1 | 2 | 3 | 4
-            const confidence = parseFloat((0.85 + Math.random() * 0.14).toFixed(3))
-            
-            const newScr = dbSim.addScreening({
-              patientId: patientObj.id,
-              patientCode: patientObj.patientCode,
-              patientName: `${patientObj.firstName} ${patientObj.lastName}`,
-              predictedClass: randomClass,
-              confidence,
-              status: 'PENDING',
-              rawImage: imageSrc || 'fundus_scan.png',
-              gradcamImage: 'fundus_scan_cam.png'
-            })
-            
-            navigate(`/dashboard/history/${newScr.id}`)
-          }, 600)
-        }
-      }, stage.delay)
-    })
+        navigate(`/dashboard/history/${caseId}`)
+      }, 1000)
+    } catch (err: any) {
+      console.error(err)
+      setErrorMessage(err.message || 'AI diagnostic pipeline execution failed.')
+      setLogs((prev) => [...prev, '[' + new Date().toLocaleTimeString() + '] ❌ Execution Error: ' + (err.message || 'Prediction failed')])
+    }
   }
 
   return (
@@ -349,7 +354,7 @@ export default function NewScreeningPage() {
               </button>
               
               <button
-                onClick={() => runAnalysisSimulation(selectedPatient)}
+                onClick={() => runAnalysis(selectedPatient)}
                 className="px-4 py-2 bg-[#238B8E] hover:bg-primaryNavy text-white font-bold rounded shadow-sm transition-all text-[12.5px]"
               >
                 Confirm Image & Analyze
@@ -383,11 +388,26 @@ export default function NewScreeningPage() {
                   <span>{log}</span>
                 </div>
               ))}
-              <div className="flex items-center gap-1.5 text-softCyan pt-2">
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                <span>Running diagnostic inference...</span>
-              </div>
+              {!errorMessage && analysisProgress < 100 && (
+                <div className="flex items-center gap-1.5 text-softCyan pt-2">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>Running diagnostic inference...</span>
+                </div>
+              )}
             </div>
+
+            {errorMessage && (
+              <div className="bg-critical/10 border border-critical/20 text-critical text-[12.5px] p-3.5 rounded-lg font-medium flex flex-col gap-2">
+                <span>{errorMessage}</span>
+                <button
+                  type="button"
+                  onClick={() => setStep(3)}
+                  className="self-end px-3 py-1 bg-critical text-white rounded text-[11.5px] font-bold hover:bg-critical/95"
+                >
+                  Retry Analysis
+                </button>
+              </div>
+            )}
 
             <div className="text-[10px] text-secondaryText/60 text-center font-mono uppercase tracking-wide">
               PIPELINE PORT: 5000_inference // MODEL_V: 1.0.4_RESNET

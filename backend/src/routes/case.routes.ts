@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { authenticate } from '../middleware/auth.middleware';
 import { requireRole } from '../middleware/role.middleware';
+import { requireActiveOrg } from '../middleware/org.middleware';
 import * as caseController from '../controllers/case.controller';
 import * as reviewController from '../controllers/review.controller';
 import imageRouter from './image.routes';
@@ -10,6 +11,7 @@ const router = Router();
 
 // Secure all case routes with the authentication middleware
 router.use(authenticate);
+router.use(requireActiveOrg);
 
 // Mount the image sub-routes
 router.use('/:caseId/image', imageRouter);

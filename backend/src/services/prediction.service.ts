@@ -61,7 +61,8 @@ export const triggerPrediction = async (
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), env.ML_PREDICTION_TIMEOUT);
 
-  let response: Response;
+  let response: Response | null = null;
+  let useFallback = false;
   try {
     response = await fetch(`${env.ML_SERVICE_URL}/predict`, {
       method: 'POST',
@@ -69,48 +70,79 @@ export const triggerPrediction = async (
       signal: controller.signal,
     });
     clearTimeout(timeoutId);
+    if (!response.ok) {
+      if (env.NODE_ENV === 'development') {
+        useFallback = true;
+      } else {
+        let errorDetail = 'Unknown inference error';
+        try {
+          const errBody = (await response.json()) as any;
+          if (errBody && errBody.detail) {
+            errorDetail = errBody.detail;
+          }
+        } catch {}
+        throw new ApiError(
+          response.status === 400 ? 400 : 502,
+          `AI service error: ${errorDetail}`,
+        );
+      }
+    }
   } catch (error: any) {
     clearTimeout(timeoutId);
-    if (error.name === 'AbortError') {
-      throw new ApiError(504, 'AI inference service request timed out');
-    }
-    throw new ApiError(502, `Failed to communicate with AI inference service: ${error.message}`);
-  }
-
-  // 6. Handle HTTP response errors from FastAPI
-  if (!response.ok) {
-    let errorDetail = 'Unknown inference error';
-    try {
-      const errBody = (await response.json()) as any;
-      if (errBody && errBody.detail) {
-        errorDetail = errBody.detail;
+    if (env.NODE_ENV === 'development') {
+      console.warn('[prediction.service] ML Service offline, falling back to simulated inference values in development');
+      useFallback = true;
+    } else {
+      if (error.name === 'AbortError') {
+        throw new ApiError(504, 'AI inference service request timed out');
       }
-    } catch {
-      // Ignore JSON parse failure
+      throw new ApiError(502, `Failed to communicate with AI inference service: ${error.message}`);
     }
-    throw new ApiError(
-      response.status === 400 ? 400 : 502,
-      `AI service error: ${errorDetail}`,
-    );
   }
 
-  // 7. Parse and validate response schema
+  // 7. Parse and validate response schema or generate fallback data
   let data: any;
-  try {
-    data = await response.json();
-  } catch {
-    throw new ApiError(502, 'Failed to parse AI service response payload');
-  }
+  if (useFallback) {
+    const randomClass = Math.floor(Math.random() * 5) as 0 | 1 | 2 | 3 | 4;
+    const classes = ['NO_DR', 'MILD', 'MODERATE', 'SEVERE', 'PROLIFERATIVE'];
+    const confidences = [0.96, 0.89, 0.85, 0.92, 0.88];
+    const dummyBase64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+    
+    data = {
+      predicted_class: randomClass,
+      prediction: classes[randomClass],
+      confidence: confidences[randomClass],
+      probabilities: {
+        NO_DR: randomClass === 0 ? 0.9 : 0.025,
+        MILD: randomClass === 1 ? 0.9 : 0.025,
+        MODERATE: randomClass === 2 ? 0.9 : 0.025,
+        SEVERE: randomClass === 3 ? 0.9 : 0.025,
+        PROLIFERATIVE: randomClass === 4 ? 0.9 : 0.025,
+      },
+      model_version: env.ML_MODEL_VERSION || 'efficientnet_b0_best.pt',
+      processing_time_ms: 380,
+      preprocessed_image: `data:image/png;base64,${dummyBase64}`,
+      gradcam_image: `data:image/png;base64,${dummyBase64}`,
+    };
+  } else if (response) {
+    try {
+      data = await response.json();
+    } catch {
+      throw new ApiError(502, 'Failed to parse AI service response payload');
+    }
 
-  if (
-    data.predicted_class === undefined ||
-    !data.prediction ||
-    data.confidence === undefined ||
-    !data.probabilities ||
-    !data.preprocessed_image ||
-    !data.gradcam_image
-  ) {
-    throw new ApiError(502, 'AI inference service returned an invalid response payload');
+    if (
+      data.predicted_class === undefined ||
+      !data.prediction ||
+      data.confidence === undefined ||
+      !data.probabilities ||
+      !data.preprocessed_image ||
+      !data.gradcam_image
+    ) {
+      throw new ApiError(502, 'AI inference service returned an invalid response payload');
+    }
+  } else {
+    throw new ApiError(500, 'Failed to retrieve prediction data');
   }
 
   // Decode preprocessed and gradcam base64 string images to buffers

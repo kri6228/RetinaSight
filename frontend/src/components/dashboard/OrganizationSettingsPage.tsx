@@ -1,38 +1,95 @@
 import { useEffect, useState } from 'react'
-import { ShieldAlert, Save, Check } from 'lucide-react'
+import { ShieldAlert, Save, Check, Loader2 } from 'lucide-react'
+import { api } from '../../lib/api'
 
 export default function OrganizationSettingsPage() {
   const [isAdmin, setIsAdmin] = useState(true)
   const [successMsg, setSuccessMsg] = useState('')
+  const [errorMessage, setErrorMessage] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [organizationId, setOrganizationId] = useState('')
 
   // Form states matching Prisma schema
   const [orgForm, setOrgForm] = useState({
-    name: 'Metro Eye Hospital & Clinic',
+    name: '',
     type: 'HOSPITAL',
-    address: '88 Healthcare Blvd, Suite 400',
-    city: 'Metro City',
-    state: 'NY',
-    country: 'United States',
-    postalCode: '10001',
-    phone: '555-908-1122',
-    email: 'contact@metroeye.org'
+    address: '',
+    city: '',
+    state: '',
+    country: '',
+    postalCode: '',
+    phone: '',
+    email: ''
   })
 
-  const verifyAdminRole = () => {
-    const currentRole = localStorage.getItem('retinasight_role') || 'HOSPITAL_ADMIN'
-    setIsAdmin(currentRole === 'HOSPITAL_ADMIN')
-  }
-
   useEffect(() => {
-    verifyAdminRole()
-    const interval = setInterval(verifyAdminRole, 1000)
-    return () => clearInterval(interval)
+    const fetchOrgSettings = async () => {
+      const currentRole = localStorage.getItem('retinasight_role') || ''
+      const isHospitalAdmin = currentRole === 'HOSPITAL_ADMIN'
+      setIsAdmin(isHospitalAdmin)
+
+      if (!isHospitalAdmin) return
+
+      setLoading(true)
+      setErrorMessage('')
+      try {
+        const meRes = await api.getMe()
+        if (meRes.success && meRes.data?.user?.organizationId) {
+          const orgId = meRes.data.user.organizationId
+          setOrganizationId(orgId)
+
+          const orgRes = await api.getOrganization(orgId)
+          if (orgRes.success && orgRes.data?.organization) {
+            const org = orgRes.data.organization
+            setOrgForm({
+              name: org.name || '',
+              type: org.type || 'HOSPITAL',
+              address: org.address || '',
+              city: org.city || '',
+              state: org.state || '',
+              country: org.country || '',
+              postalCode: org.postalCode || '',
+              phone: org.phone || '',
+              email: org.email || ''
+            })
+          }
+        }
+      } catch (err: any) {
+        setErrorMessage(err.message || 'Failed to load organization settings.')
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchOrgSettings()
   }, [])
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    setSuccessMsg('Organization profile and clinical preferences updated successfully.')
-    setTimeout(() => setSuccessMsg(''), 3000)
+    if (!organizationId) return
+
+    setLoading(true)
+    setSuccessMsg('')
+    setErrorMessage('')
+    try {
+      await api.updateOrganization(organizationId, {
+        name: orgForm.name,
+        type: orgForm.type,
+        address: orgForm.address || null,
+        city: orgForm.city || null,
+        state: orgForm.state || null,
+        country: orgForm.country || null,
+        postalCode: orgForm.postalCode || null,
+        phone: orgForm.phone || null,
+        email: orgForm.email || null
+      })
+      setSuccessMsg('Organization profile updated successfully.')
+      setTimeout(() => setSuccessMsg(''), 3000)
+    } catch (err: any) {
+      setErrorMessage(err.message || 'Failed to save organization settings.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   if (!isAdmin) {
@@ -46,6 +103,15 @@ export default function OrganizationSettingsPage() {
         <span className="text-[11px] text-secondaryText/60 block font-mono">
           Tip: You can switch your mock role to HOSPITAL_ADMIN inside the Profile Settings page.
         </span>
+      </div>
+    )
+  }
+
+  if (loading && !orgForm.name) {
+    return (
+      <div className="py-24 text-center text-secondaryText flex flex-col items-center justify-center gap-2">
+        <Loader2 className="w-8 h-8 animate-spin text-medicalBlue" />
+        <span className="text-[13px] font-medium">Loading organization configuration...</span>
       </div>
     )
   }
@@ -66,6 +132,12 @@ export default function OrganizationSettingsPage() {
           <h3 className="text-[12px] font-bold text-primaryNavy uppercase tracking-wider border-b border-clinicalBg pb-2.5">
             Hospital / Clinic Profile
           </h3>
+
+          {errorMessage && (
+            <div className="bg-critical/10 border border-critical/20 text-critical text-[12px] p-3 rounded-lg font-semibold text-left">
+              {errorMessage}
+            </div>
+          )}
 
           {successMsg && (
             <div className="bg-success/15 border border-success/35 text-success rounded p-3 flex items-start gap-2 text-[12px] leading-relaxed animate-in fade-in duration-150">
@@ -172,9 +244,14 @@ export default function OrganizationSettingsPage() {
             <div className="pt-3 border-t border-clinicalBg flex justify-end">
               <button
                 type="submit"
-                className="inline-flex items-center gap-1.5 bg-[#238B8E] hover:bg-primaryNavy text-white font-bold px-4 py-2.5 rounded shadow-sm text-[13px] transition-all"
+                disabled={loading}
+                className="inline-flex items-center gap-1.5 bg-[#238B8E] hover:bg-primaryNavy text-white font-bold px-4 py-2.5 rounded shadow-sm text-[13px] transition-all disabled:opacity-50"
               >
-                <Save className="w-4 h-4" />
+                {loading ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Save className="w-4 h-4" />
+                )}
                 <span>Save Changes</span>
               </button>
             </div>

@@ -34,13 +34,23 @@ export interface ListOrganizationsQuery {
   search?: string;
 }
 
+import { logAudit } from './audit.service';
+
 export const createOrganization = async (input: CreateOrganizationInput) => {
-  return prisma.organization.create({
+  const org = await prisma.organization.create({
     data: {
       ...input,
       status: 'ACTIVE',
     },
   });
+  await logAudit({
+    organizationId: org.id,
+    action: 'ORGANIZATION_CREATED',
+    entityType: 'Organization',
+    entityId: org.id,
+    metadata: { name: org.name }
+  });
+  return org;
 };
 
 export const listOrganizations = async (query: ListOrganizationsQuery) => {
@@ -101,18 +111,38 @@ export const updateOrganization = async (id: string, input: UpdateOrganizationIn
   // Check if exists first to return proper 404
   await getOrganizationById(id);
 
-  return prisma.organization.update({
+  const org = await prisma.organization.update({
     where: { id },
     data: input,
   });
+
+  await logAudit({
+    organizationId: org.id,
+    action: 'ORGANIZATION_UPDATED',
+    entityType: 'Organization',
+    entityId: org.id,
+    metadata: { fields: Object.keys(input) }
+  });
+
+  return org;
 };
 
 export const updateOrganizationStatus = async (id: string, status: OrganizationStatus) => {
   // Check if exists first to return proper 404
   await getOrganizationById(id);
 
-  return prisma.organization.update({
+  const org = await prisma.organization.update({
     where: { id },
     data: { status },
   });
+
+  await logAudit({
+    organizationId: org.id,
+    action: 'ORGANIZATION_STATUS_CHANGED',
+    entityType: 'Organization',
+    entityId: org.id,
+    metadata: { status }
+  });
+
+  return org;
 };

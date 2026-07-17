@@ -25,10 +25,14 @@ export default function DashboardPage() {
           <Route index element={<DashboardHome />} />
           <Route path="patients" element={<PatientsPage />} />
           <Route path="patients/:id" element={<PatientDetailsPage />} />
-          <Route path="new-screening" element={<NewScreeningPage />} />
           <Route path="history" element={<ScreeningHistoryPage />} />
           <Route path="history/:id" element={<ScreeningResultPage />} />
           <Route path="reports" element={<ReportsPage />} />
+        </Route>
+
+        {/* Clinical User ONLY Pages */}
+        <Route element={<RouteGuard allowedRoles={['DOCTOR', 'LAB_ASSISTANT']} />}>
+          <Route path="new-screening" element={<NewScreeningPage />} />
         </Route>
 
         {/* Hospital Admin ONLY Pages */}

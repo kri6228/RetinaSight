@@ -1,37 +1,93 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Printer, FileText, ShieldAlert } from 'lucide-react'
-import { dbSim, Screening, Patient } from './mockData'
+import { ArrowLeft, Printer, FileText, ShieldAlert, Loader2 } from 'lucide-react'
+import { api } from '../../lib/api'
 import { SeverityBadge } from './shared/StatusBadges'
 import logo from '../../assets/logo.png'
-import retinaFundus from '../../assets/retina_fundus.png'
 
 export default function ReportsPage() {
   const [searchParams] = useSearchParams()
-  const activeScreeningId = searchParams.get('screeningId')
+  const activeScreeningId = searchParams.get('screeningId') || searchParams.get('caseId')
 
-  const [screenings, setScreenings] = useState<Screening[]>([])
-  const [activeScr, setActiveScr] = useState<Screening | null>(null)
-  const [activePat, setActivePat] = useState<Patient | null>(null)
+  const [cases, setCases] = useState<any[]>([])
+  const [activeCase, setActiveCase] = useState<any | null>(null)
+  const [activePat, setActivePat] = useState<any | null>(null)
+  const [activePred, setActivePred] = useState<any | null>(null)
+  const [activeReview, setActiveReview] = useState<any | null>(null)
+  const [rawImageSrc, setRawImageSrc] = useState<string>('')
+
+  const [loading, setLoading] = useState(false)
+  const [errorMessage, setErrorMessage] = useState('')
+
+  const fetchScreenings = async () => {
+    setLoading(true)
+    setErrorMessage('')
+    try {
+      const res = await api.getCases({ page: 1, limit: 100 })
+      if (res.success && res.data) {
+        const reviewed = (res.data.cases || []).filter(
+          (c: any) => c.status === 'REVIEWED' || c.status === 'COMPLETED'
+        )
+        setCases(reviewed)
+      }
+    } catch (err: any) {
+      setErrorMessage(err.message || 'Failed to retrieve clinical reports directory.')
+    } finally {
+      setLoading(false)
+    }
+  }
 
   useEffect(() => {
-    // Only display reports for reviewed screenings
-    const reviewed = dbSim.getScreenings().filter((s) => s.status === 'REVIEWED')
-    setScreenings(reviewed)
+    fetchScreenings()
   }, [])
 
   useEffect(() => {
-    if (activeScreeningId) {
-      const scr = dbSim.getScreeningById(activeScreeningId)
-      if (scr) {
-        setActiveScr(scr)
-        const p = dbSim.getPatientById(scr.patientId)
-        if (p) setActivePat(p)
+    const fetchActiveReportData = async () => {
+      if (!activeScreeningId) {
+        setActiveCase(null)
+        setActivePat(null)
+        setActivePred(null)
+        setActiveReview(null)
+        setRawImageSrc('')
+        return
       }
-    } else {
-      setActiveScr(null)
-      setActivePat(null)
+      setLoading(true)
+      try {
+        const caseRes = await api.getCase(activeScreeningId)
+        if (caseRes.success && caseRes.data?.case) {
+          const c = caseRes.data.case
+          setActiveCase(c)
+          setActivePred(c.prediction || null)
+          setActiveReview(c.doctorReview || null)
+          
+          if (c.patient) {
+            setActivePat(c.patient)
+          } else if (c.patientId) {
+            const pRes = await api.getPatient(c.patientId)
+            if (pRes.success && pRes.data?.patient) {
+              setActivePat(pRes.data.patient)
+            }
+          }
+
+          try {
+            const preferredImageType = c.images?.find((image: any) => image.type === 'RAW')?.type
+              || c.images?.find((image: any) => image.type === 'PREPROCESSED')?.type
+              || c.images?.find((image: any) => image.type === 'GRADCAM')?.type
+              || 'RAW'
+            const url = await api.getCaseImageUrl(c.id, preferredImageType)
+            setRawImageSrc(url)
+          } catch (e) {
+            console.warn('Failed to load raw image for report', e)
+          }
+        }
+      } catch (err: any) {
+        setErrorMessage(err.message || 'Failed to load report document details.')
+      } finally {
+        setLoading(false)
+      }
     }
+
+    fetchActiveReportData()
   }, [activeScreeningId])
 
   const handlePrint = () => {
@@ -46,8 +102,25 @@ export default function ReportsPage() {
     'Proliferative Diabetic Retinopathy'
   ]
 
+  if (loading && !cases.length && !activeCase) {
+    return (
+      <div className="py-24 text-center text-secondaryText flex flex-col items-center justify-center gap-2">
+        <Loader2 className="w-8 h-8 animate-spin text-medicalBlue" />
+        <span className="text-[13px] font-medium">Compiling report details...</span>
+      </div>
+    )
+  }
+
   // If a specific report is selected, render the document layout
-  if (activeScr && activePat) {
+  if (activeCase && activePat) {
+    const predClass = activePred ? activePred.predictedClass : 0
+    const confidence = activePred ? activePred.confidence : 0
+    const notes = activeReview?.notes || 'No clinical review notes attached.'
+    const reviewerName = activeReview && activeReview.doctor 
+      ? `Dr. ${activeReview.doctor.firstName} ${activeReview.doctor.lastName}`
+      : 'Ophthalmologist'
+    const reviewDate = activeReview?.createdAt || activeCase.updatedAt
+
     return (
       <div className="space-y-6 text-left pb-10 max-w-4xl mx-auto print:bg-white print:p-0 select-none">
         
@@ -90,7 +163,7 @@ export default function ReportsPage() {
             </div>
             
             <div className="text-right font-mono text-[10px] text-secondaryText">
-              <div>REPORT_NO: #{activeScr.id.toUpperCase()}-RP</div>
+              <div>REPORT_NO: #{activeCase.id.substring(0, 8).toUpperCase()}-RP</div>
               <div>DATE GENERATED: {new Date().toLocaleDateString()}</div>
             </div>
           </div>
@@ -122,13 +195,13 @@ export default function ReportsPage() {
               <h4 className="text-[10px] font-bold text-primaryNavy uppercase tracking-wider">Clinical Context</h4>
               <div className="grid grid-cols-3 gap-2">
                 <span className="text-secondaryText">Facility:</span>
-                <strong className="col-span-2 text-primaryNavy">Metro Eye Hospital</strong>
+                <strong className="col-span-2 text-primaryNavy">{activePat.organizationName || 'RetinaSight Affiliated Clinic'}</strong>
                 
                 <span className="text-secondaryText">Ophthalmologist:</span>
-                <strong className="col-span-2 text-primaryNavy">{activeScr.reviewedBy || 'Unassigned'}</strong>
+                <strong className="col-span-2 text-primaryNavy">{reviewerName}</strong>
                 
                 <span className="text-secondaryText">Screen Date:</span>
-                <span className="col-span-2">{new Date(activeScr.date).toLocaleDateString()}</span>
+                <span className="col-span-2">{new Date(activeCase.createdAt).toLocaleDateString()}</span>
                 
                 <span className="text-secondaryText">Status:</span>
                 <span className="col-span-2 text-success font-bold">Clinical Sign-Off Completed</span>
@@ -148,17 +221,17 @@ export default function ReportsPage() {
                 <div>
                   <span className="text-[10px] uppercase font-bold text-secondaryText/50 block">AI Screening Inference</span>
                   <strong className="text-[14px] text-primaryNavy block mt-0.5">
-                    {drClassificationLabels[activeScr.predictedClass]}
+                    {drClassificationLabels[predClass]}
                   </strong>
                   <div className="mt-1">
-                    <SeverityBadge severity={activeScr.predictedClass} />
+                    <SeverityBadge severity={predClass} />
                   </div>
                 </div>
 
                 <div className="flex gap-8 border-t border-clinicalBg pt-3">
                   <div>
                     <span className="text-[10px] uppercase font-bold text-secondaryText/50 block">Prediction Confidence</span>
-                    <strong className="text-lg font-extrabold text-[#238B8E] font-mono">{(activeScr.confidence * 100).toFixed(1)}%</strong>
+                    <strong className="text-lg font-extrabold text-[#238B8E] font-mono">{(confidence * 100).toFixed(1)}%</strong>
                   </div>
                   <div>
                     <span className="text-[10px] uppercase font-bold text-secondaryText/50 block">Model Version</span>
@@ -169,8 +242,12 @@ export default function ReportsPage() {
             </div>
 
             <div className="md:col-span-4 flex flex-col items-center gap-1.5">
-              <div className="w-28 h-28 rounded-full overflow-hidden border border-clinicalBorder relative bg-black shrink-0">
-                <img src={retinaFundus} alt="Raw Scan" className="w-full h-full object-cover" />
+              <div className="w-28 h-28 rounded-full overflow-hidden border border-clinicalBorder relative bg-black shrink-0 flex items-center justify-center">
+                {rawImageSrc ? (
+                  <img src={rawImageSrc} alt="Raw Scan" className="w-full h-full object-cover" />
+                ) : (
+                  <span className="text-white/40 text-[9px]">Loading scan...</span>
+                )}
               </div>
               <span className="text-[9px] text-secondaryText/60 font-mono uppercase tracking-wider">Fundus Scan Image</span>
             </div>
@@ -181,7 +258,7 @@ export default function ReportsPage() {
           <div className="border-t border-clinicalBorder/80 pt-4 space-y-2">
             <h3 className="text-[11.5px] font-bold text-primaryNavy uppercase tracking-wider">Ophthalmologist Assessment Notes</h3>
             <div className="bg-[#FAFBFA] border border-clinicalBorder rounded p-4 text-[12.5px] text-secondaryText italic leading-relaxed min-h-[80px]">
-              {activeScr.clinicalNotes ? `"${activeScr.clinicalNotes}"` : 'No clinical review notes attached.'}
+              "{notes}"
             </div>
           </div>
 
@@ -190,7 +267,7 @@ export default function ReportsPage() {
             <div className="text-left text-[11px] text-secondaryText/70 space-y-1">
               <div>Verification timestamp:</div>
               <div className="font-mono font-bold text-primaryNavy">
-                {activeScr.reviewedAt ? new Date(activeScr.reviewedAt).toLocaleString() : 'Pending verification'}
+                {new Date(reviewDate).toLocaleString()}
               </div>
             </div>
 
@@ -198,7 +275,7 @@ export default function ReportsPage() {
               <div className="border-t border-clinicalBorder/80 w-44 pt-1.5 text-center text-[11px] text-secondaryText font-bold">
                 Clinical Signature Sign-Off
               </div>
-              <span className="text-[10px] text-secondaryText/50 uppercase font-mono tracking-widest">{activeScr.reviewedBy || 'Dr. Sarah Jenkins'}</span>
+              <span className="text-[10px] text-secondaryText/50 uppercase font-mono tracking-widest">{reviewerName}</span>
             </div>
           </div>
 
@@ -228,11 +305,22 @@ export default function ReportsPage() {
         <p className="text-[13px] text-secondaryText mt-0.5">Generate, audit, and print report summaries for reviewed cases.</p>
       </div>
 
+      {errorMessage && (
+        <div className="bg-critical/10 border border-critical/20 text-critical text-[13px] p-3.5 rounded-lg font-medium">
+          {errorMessage}
+        </div>
+      )}
+
       {/* Reports Listing Grid */}
-      <div className="bg-white border border-clinicalBorder rounded-lg shadow-sm overflow-hidden">
+      <div className="bg-white border border-clinicalBorder rounded-lg shadow-sm overflow-hidden min-h-[200px] relative flex flex-col justify-between">
         
-        {screenings.length === 0 ? (
-          <div className="py-12 text-center text-secondaryText text-[13.5px]">
+        {loading ? (
+          <div className="flex flex-col items-center justify-center py-20 gap-2 text-secondaryText">
+            <Loader2 className="w-8 h-8 animate-spin text-medicalBlue" />
+            <span className="text-[13px] font-medium">Loading reports directory...</span>
+          </div>
+        ) : cases.length === 0 ? (
+          <div className="py-16 text-center text-secondaryText text-[13.5px]">
             No reviewed screening cases are currently available to generate reports. Mark screenings as Reviewed first.
           </div>
         ) : (
@@ -250,31 +338,40 @@ export default function ReportsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-clinicalBg">
-                {screenings.map((s) => (
-                  <tr key={s.id} className="hover:bg-clinicalBg/45 transition-colors">
-                    <td className="py-3.5 px-4 font-mono font-bold text-[#2878A5]">#{s.id.toUpperCase()}-RP</td>
-                    <td className="py-3.5 px-4 font-bold text-primaryNavy">{s.patientName}</td>
-                    <td className="py-3.5 px-4 font-mono text-secondaryText">{s.patientCode}</td>
-                    <td className="py-3.5 px-4 text-secondaryText">
-                      {s.reviewedAt ? new Date(s.reviewedAt).toLocaleDateString() : 'N/A'}
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <SeverityBadge severity={s.predictedClass} />
-                    </td>
-                    <td className="py-3.5 px-4 text-secondaryText font-semibold">
-                      {s.reviewedBy}
-                    </td>
-                    <td className="py-3.5 px-4 text-right">
-                      <Link
-                        to={`/dashboard/reports?screeningId=${s.id}`}
-                        className="inline-flex items-center gap-1.5 text-[#238B8E] hover:text-primaryNavy font-bold transition-all text-[12.5px]"
-                      >
-                        <FileText className="w-4 h-4" />
-                        <span>Inspect Report</span>
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
+                {cases.map((s) => {
+                  const patientName = s.patient ? `${s.patient.firstName} ${s.patient.lastName}` : 'N/A'
+                  const patientCode = s.patient?.patientCode || 'N/A'
+                  const predClass = s.prediction?.predictedClass || 0
+                  const doctorName = s.doctorReview && s.doctorReview.doctor
+                    ? `Dr. ${s.doctorReview.doctor.firstName} ${s.doctorReview.doctor.lastName}`
+                    : 'Ophthalmologist'
+                  
+                  return (
+                    <tr key={s.id} className="hover:bg-clinicalBg/45 transition-colors">
+                      <td className="py-3.5 px-4 font-mono font-bold text-[#2878A5]">#{s.id.substring(0, 8).toUpperCase()}-RP</td>
+                      <td className="py-3.5 px-4 font-bold text-primaryNavy">{patientName}</td>
+                      <td className="py-3.5 px-4 font-mono text-secondaryText">{patientCode}</td>
+                      <td className="py-3.5 px-4 text-secondaryText">
+                        {s.doctorReview?.createdAt ? new Date(s.doctorReview.createdAt).toLocaleDateString() : 'N/A'}
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <SeverityBadge severity={predClass} />
+                      </td>
+                      <td className="py-3.5 px-4 text-secondaryText font-semibold">
+                        {doctorName}
+                      </td>
+                      <td className="py-3.5 px-4 text-right">
+                        <Link
+                          to={`/dashboard/reports?caseId=${s.id}`}
+                          className="inline-flex items-center gap-1.5 text-[#238B8E] hover:text-primaryNavy font-bold transition-all text-[12.5px]"
+                        >
+                          <FileText className="w-4 h-4" />
+                          <span>Inspect Report</span>
+                        </Link>
+                      </td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           </div>
