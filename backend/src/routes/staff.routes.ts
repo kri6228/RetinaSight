@@ -10,6 +10,7 @@ import {
   getStaffMember,
   updateStaffMember,
   updateStaffMemberStatus,
+  resetStaffPassword,
 } from '../controllers/staff.controller';
 import { authenticate } from '../middleware/auth.middleware';
 import { requireRole } from '../middleware/role.middleware';
@@ -63,7 +64,7 @@ router.post(
 
 router.get(
   '/staff',
-  requireRole('HOSPITAL_ADMIN'),
+  requireRole('HOSPITAL_ADMIN', 'DOCTOR', 'LAB_ASSISTANT'),
   listStaffMembers,
 );
 
@@ -83,6 +84,12 @@ router.patch(
   '/staff/:userId/status',
   requireRole('HOSPITAL_ADMIN'),
   updateStaffMemberStatus,
+);
+
+router.post(
+  '/staff/:userId/reset-password',
+  requireRole('HOSPITAL_ADMIN'),
+  resetStaffPassword,
 );
 
 export default router;

@@ -164,18 +164,15 @@ export const getReviewByCase = async (organizationId: string, caseId: string) =>
     throw new ApiError(404, 'Case not found');
   }
 
-  // 2. Ensure prediction exists
+  // 2. Ensure prediction exists (review fetch is only valid after prediction)
   if (!patientCase.prediction) {
     throw new ApiError(400, 'Case lacks an AI prediction');
   }
 
-  // 3. Ensure doctor review exists
-  if (!patientCase.doctorReview) {
-    throw new ApiError(404, 'Doctor review not found for this case');
-  }
-
+  // 3. Return prediction + doctor review (review may be null if not yet submitted)
   return {
     prediction: patientCase.prediction,
-    review: patientCase.doctorReview,
+    review: patientCase.doctorReview ?? null,
   };
 };
+

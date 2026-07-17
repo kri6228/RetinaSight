@@ -333,3 +333,18 @@ export const updateStaffStatus = async (
     select: userSafeSelect,
   });
 };
+
+export const resetStaffPassword = async (
+  adminOrgId: string | null,
+  userId: string,
+  newPassword: string,
+) => {
+  await getStaffById(adminOrgId, userId);
+
+  const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+  return prisma.user.update({
+    where: { id: userId },
+    data: { passwordHash: hashedPassword },
+  });
+};

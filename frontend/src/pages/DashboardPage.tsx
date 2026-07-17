@@ -1,4 +1,4 @@
-import { Routes, Route } from 'react-router-dom'
+import { Routes, Route, Navigate } from 'react-router-dom'
 import DashboardLayout from '../components/dashboard/layout/DashboardLayout'
 import RouteGuard from '../components/dashboard/shared/RouteGuard'
 
@@ -16,13 +16,28 @@ import ProfileSettingsPage from '../components/dashboard/ProfileSettingsPage'
 import SuperOrgsPage from '../components/dashboard/SuperOrgsPage'
 import SuperAuditPage from '../components/dashboard/SuperAuditPage'
 
+/**
+ * Smart index redirect:
+ * SUPER_ADMIN lands on /dashboard/super-orgs (their home).
+ * All clinical roles get the DashboardHome as before.
+ */
+function DashboardIndex() {
+  const role = localStorage.getItem('retinasight_role')
+  if (role === 'SUPER_ADMIN') {
+    return <Navigate to="/dashboard/super-orgs" replace />
+  }
+  return <DashboardHome />
+}
+
 export default function DashboardPage() {
   return (
     <Routes>
       <Route element={<DashboardLayout />}>
+        {/* Smart index — no RouteGuard needed here, DashboardIndex handles the split */}
+        <Route index element={<DashboardIndex />} />
+
         {/* Clinical User & Hospital Admin Allowed Pages */}
         <Route element={<RouteGuard allowedRoles={['DOCTOR', 'LAB_ASSISTANT', 'HOSPITAL_ADMIN']} />}>
-          <Route index element={<DashboardHome />} />
           <Route path="patients" element={<PatientsPage />} />
           <Route path="patients/:id" element={<PatientDetailsPage />} />
           <Route path="history" element={<ScreeningHistoryPage />} />

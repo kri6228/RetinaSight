@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { FilePlus, Users, AlertTriangle, FileText, ArrowRight } from 'lucide-react'
+import { FilePlus, Users, AlertTriangle, FileText, ArrowRight, UserPlus, Settings, Building2 } from 'lucide-react'
 import {
   AreaChart,
   Area,
@@ -24,6 +24,14 @@ export default function DashboardHome() {
     awaitingReview: 0,
     highRisk: 0
   })
+  
+  const [role, setRole] = useState<string>('DOCTOR')
+  const [staffList, setStaffList] = useState<any[]>([])
+  const [adminStats, setAdminStats] = useState({
+    totalDoctors: 0,
+    totalLabAssistants: 0,
+    totalStaff: 0
+  })
 
   const [severityDistribution, setSeverityDistribution] = useState<any[]>([
     { name: 'No DR', count: 0, color: '#4C8B72' },
@@ -38,6 +46,9 @@ export default function DashboardHome() {
   useEffect(() => {
     const storedName = localStorage.getItem('retinasight_name')
     if (storedName) setUserName(storedName)
+
+    const liveRole = localStorage.getItem('retinasight_role') || 'DOCTOR'
+    setRole(liveRole)
 
     const fetchDashboardState = async () => {
       try {
@@ -108,6 +119,22 @@ export default function DashboardHome() {
         })
 
         setScreeningActivityData(activitySeries)
+
+        // Fetch staff details if role is HOSPITAL_ADMIN
+        if (liveRole === 'HOSPITAL_ADMIN') {
+          const staffRes = await api.getStaff()
+          if (staffRes.success && staffRes.data) {
+            const list = staffRes.data.staff || []
+            setStaffList(list.slice(0, 5))
+            const docs = list.filter((u: any) => u.role === 'DOCTOR').length
+            const labs = list.filter((u: any) => u.role === 'LAB_ASSISTANT').length
+            setAdminStats({
+              totalDoctors: docs,
+              totalLabAssistants: labs,
+              totalStaff: list.length
+            })
+          }
+        }
       } catch (err) {
         console.error('Failed to load dashboard statistics', err)
       }
@@ -118,6 +145,196 @@ export default function DashboardHome() {
     return () => clearInterval(interval)
   }, [])
 
+  // ── HOSPITAL_ADMIN Dashboard Render ──
+  if (role === 'HOSPITAL_ADMIN') {
+    return (
+      <div className="space-y-6 text-left pb-10">
+        
+        {/* Page Header Welcome */}
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-clinicalBorder/50 pb-5">
+          <div>
+            <h1 className="text-2xl font-extrabold text-primaryNavy tracking-tight">
+              Welcome, {userName}
+            </h1>
+            <p className="text-[13px] text-secondaryText mt-0.5">
+              Here is an overview of your active hospital administration workspace.
+            </p>
+          </div>
+
+          <Link
+            to="/dashboard/staff"
+            className="inline-flex items-center gap-2 bg-[#238B8E] hover:bg-primaryNavy text-white font-bold px-4 py-2.5 rounded shadow-sm text-[13px] transition-all"
+          >
+            <UserPlus className="w-4 h-4" />
+            <span>Invite New Staff</span>
+          </Link>
+        </div>
+
+        {/* Metrics Counter Modules */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          
+          <div className="bg-[#EAF3F7] border border-[#CEDDE3] rounded-lg p-4 flex items-center justify-between shadow-sm">
+            <div className="space-y-0.5">
+              <span className="text-[11px] font-bold text-secondaryText uppercase tracking-wider block">Total Patients</span>
+              <strong className="text-2xl font-extrabold text-primaryNavy">{stats.totalPatients}</strong>
+            </div>
+            <div className="p-2 bg-white/60 border border-clinicalBorder rounded-md text-[#2878A5]">
+              <Users className="w-5 h-5" />
+            </div>
+          </div>
+
+          <div className="bg-white border border-clinicalBorder rounded-lg p-4 flex items-center justify-between shadow-sm">
+            <div className="space-y-0.5">
+              <span className="text-[11px] font-bold text-secondaryText uppercase tracking-wider block">Registered Doctors</span>
+              <strong className="text-2xl font-extrabold text-[#238B8E]">{adminStats.totalDoctors}</strong>
+            </div>
+            <div className="p-2 bg-clinicalBg border border-clinicalBorder rounded-md text-[#238B8E]">
+              <Users className="w-5 h-5" />
+            </div>
+          </div>
+
+          <div className="bg-white border border-clinicalBorder rounded-lg p-4 flex items-center justify-between shadow-sm">
+            <div className="space-y-0.5">
+              <span className="text-[11px] font-bold text-secondaryText uppercase tracking-wider block">Lab Assistants</span>
+              <strong className="text-2xl font-extrabold text-[#C58A3B]">{adminStats.totalLabAssistants}</strong>
+            </div>
+            <div className="p-2 bg-warning/5 border border-warning/20 rounded-md text-[#C58A3B]">
+              <Users className="w-5 h-5" />
+            </div>
+          </div>
+
+          <div className="bg-[#1E293B]/5 border border-clinicalBorder rounded-lg p-4 flex items-center justify-between shadow-sm">
+            <div className="space-y-0.5">
+              <span className="text-[11px] font-bold text-secondaryText uppercase tracking-wider block">Total Staff Members</span>
+              <strong className="text-2xl font-extrabold text-primaryNavy">{adminStats.totalStaff}</strong>
+            </div>
+            <div className="p-2 bg-white border border-clinicalBorder rounded-md text-primaryNavy">
+              <Building2 className="w-5 h-5" />
+            </div>
+          </div>
+
+        </div>
+
+        {/* Visual Charts & Admin Panels */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          
+          {/* Left Chart: Activity Area */}
+          <div className="lg:col-span-8 bg-white border border-clinicalBorder rounded-lg p-5 shadow-sm">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="text-[13px] font-bold text-primaryNavy uppercase tracking-wider">Screening Activity Volume</h3>
+              <span className="text-[11px] text-secondaryText">Last 7 Days</span>
+            </div>
+            <div className="h-[220px] w-full font-mono text-[10px]">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={screeningActivityData} margin={{ top: 5, right: 5, left: -25, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="colorScr" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#2878A5" stopOpacity={0.2} />
+                      <stop offset="95%" stopColor="#2878A5" stopOpacity={0.0} />
+                    </linearGradient>
+                  </defs>
+                  <XAxis dataKey="name" stroke="#94A3B8" />
+                  <YAxis stroke="#94A3B8" />
+                  <Tooltip contentStyle={{ fontSize: '11px', fontFamily: 'monospace' }} />
+                  <Area type="monotone" dataKey="screenings" stroke="#2878A5" strokeWidth={2} fillOpacity={1} fill="url(#colorScr)" />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          {/* Right Section: Admin Quick Actions */}
+          <div className="lg:col-span-4 bg-white border border-clinicalBorder rounded-lg p-5 shadow-sm flex flex-col justify-between">
+            <div className="space-y-4 w-full">
+              <h3 className="text-[13px] font-bold text-primaryNavy uppercase tracking-wider pb-2 border-b border-clinicalBg">
+                Administrative Controls
+              </h3>
+              
+              <div className="space-y-3">
+                <Link
+                  to="/dashboard/staff"
+                  className="flex items-center justify-between p-3 rounded-lg border border-clinicalBorder hover:bg-clinicalBg/30 transition-all"
+                >
+                  <div className="flex items-center gap-2 text-primaryNavy">
+                    <UserPlus className="w-4.5 h-4.5 text-[#238B8E]" />
+                    <span className="text-[12.5px] font-bold">Invite Clinical Staff</span>
+                  </div>
+                  <ArrowRight className="w-4 h-4 text-secondaryText" />
+                </Link>
+
+                <Link
+                  to="/dashboard/settings"
+                  className="flex items-center justify-between p-3 rounded-lg border border-clinicalBorder hover:bg-clinicalBg/30 transition-all"
+                >
+                  <div className="flex items-center gap-2 text-primaryNavy">
+                    <Settings className="w-4.5 h-4.5 text-[#2878A5]" />
+                    <span className="text-[12.5px] font-bold">Facility Config & Details</span>
+                  </div>
+                  <ArrowRight className="w-4 h-4 text-secondaryText" />
+                </Link>
+              </div>
+            </div>
+
+            <div className="p-3 bg-[#EAF3F7]/50 rounded-lg border border-clinicalBorder/40 text-left text-[11px] leading-relaxed text-[#2878A5] mt-4 font-semibold">
+              ℹ️ As a Hospital Administrator, you can manage user accounts, update hospital information, and monitor patient throughput analytics. Clinical data charts and review options are restricted to registered Doctors.
+            </div>
+          </div>
+
+        </div>
+
+        {/* Active Hospital Staff directory list */}
+        <div className="bg-white border border-clinicalBorder rounded-lg p-5 shadow-sm">
+          <div className="flex justify-between items-center mb-4 border-b border-clinicalBg pb-3">
+            <h3 className="text-[13px] font-bold text-primaryNavy uppercase tracking-wider">Hospital Staff Members</h3>
+            <Link to="/dashboard/staff" className="text-medicalBlue hover:underline text-[12px] font-bold">
+              Manage Staff Directory
+            </Link>
+          </div>
+
+          {staffList.length === 0 ? (
+            <div className="py-8 text-center text-secondaryText text-[13px]">
+              No staff members registered in this facility.
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-[13px]">
+                <thead>
+                  <tr className="border-b border-clinicalBorder/80 text-secondaryText font-bold">
+                    <th className="py-2.5">Staff Name</th>
+                    <th className="py-2.5">Email Address</th>
+                    <th className="py-2.5">System Role</th>
+                    <th className="py-2.5 text-right">Account Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-clinicalBg">
+                  {staffList.map((member) => (
+                    <tr key={member.id} className="hover:bg-clinicalBg/50 transition-colors">
+                      <td className="py-3.5 font-bold text-primaryNavy">
+                        {member.firstName} {member.lastName}
+                      </td>
+                      <td className="py-3.5 font-mono text-secondaryText">{member.email}</td>
+                      <td className="py-3.5 text-secondaryText font-bold">
+                        <span className="bg-[#EAF3F7] text-primaryNavy font-mono px-2 py-0.5 rounded text-[11px]">
+                          {member.role}
+                        </span>
+                      </td>
+                      <td className="py-3.5 text-right">
+                        <span className={`font-bold text-[11.5px] uppercase ${member.status === 'ACTIVE' ? 'text-success' : 'text-warning'}`}>
+                          {member.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
+      </div>
+    )
+  }
+
+  // ── DOCTOR & LAB_ASSISTANT Dashboard Render ──
   return (
     <div className="space-y-6 text-left pb-10">
       
@@ -318,15 +535,15 @@ export default function DashboardHome() {
                       </td>
                       <td className="py-3.5 font-mono">{(confidence * 100).toFixed(1)}%</td>
                       <td className="py-3.5 text-right">
-                      <Link
-                        to={`/dashboard/history/${scr.id}`}
-                        className="inline-flex items-center gap-1.5 text-medicalBlue hover:text-primaryNavy font-bold transition-all"
-                      >
-                        <span>View Result</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </Link>
-                    </td>
-                  </tr>
+                        <Link
+                          to={`/dashboard/history/${scr.id}`}
+                          className="inline-flex items-center gap-1.5 text-medicalBlue hover:text-primaryNavy font-bold transition-all"
+                        >
+                          <span>View Result</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </Link>
+                      </td>
+                    </tr>
                   )
                 })}
               </tbody>

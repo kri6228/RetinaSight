@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Search, Plus, Filter, ChevronLeft, ChevronRight, X, Loader2 } from 'lucide-react'
 import { api } from '../../lib/api'
+import { CaseStatusBadge } from './shared/StatusBadges'
 
 export default function PatientsPage() {
   const role = localStorage.getItem('retinasight_role') || ''
@@ -232,8 +233,12 @@ export default function PatientsPage() {
                     <th className="py-3 px-4">DOB (Age)</th>
                     <th className="py-3 px-4">Gender</th>
                     <th className="py-3 px-4">Phone Number</th>
-                    <th className="py-3 px-4">Last Screening</th>
-                    <th className="py-3 px-4">Latest DR Severity</th>
+                    {role !== 'HOSPITAL_ADMIN' && (
+                      <>
+                        <th className="py-3 px-4">Last Screening</th>
+                        <th className="py-3 px-4">{role === 'LAB_ASSISTANT' ? 'Review Status' : 'Latest DR Severity'}</th>
+                      </>
+                    )}
                     <th className="py-3 px-4 text-right">Actions</th>
                   </tr>
                 </thead>
@@ -256,18 +261,28 @@ export default function PatientsPage() {
                         </td>
                         <td className="py-3.5 px-4 text-secondaryText capitalize">{p.gender ? p.gender.toLowerCase() : 'N/A'}</td>
                         <td className="py-3.5 px-4 text-secondaryText">{p.phone || 'N/A'}</td>
-                        <td className="py-3.5 px-4 text-secondaryText">
-                          {lastScreeningDate ? new Date(lastScreeningDate).toLocaleDateString() : 'Never'}
-                        </td>
-                        <td className="py-3.5 px-4">
-                          {latestDRStatus ? (
-                            <span className="inline-flex px-2 py-0.5 text-[10.5px] font-bold rounded border bg-warning/5 border-warning/20 text-[#C58A3B]">
-                              {latestDRStatus.replace('_', ' ')}
-                            </span>
-                          ) : (
-                            <span className="text-secondaryText/45 text-[11px]">—</span>
-                          )}
-                        </td>
+                        {role !== 'HOSPITAL_ADMIN' && (
+                          <>
+                            <td className="py-3.5 px-4 text-secondaryText">
+                              {lastScreeningDate ? new Date(lastScreeningDate).toLocaleDateString() : 'Never'}
+                            </td>
+                            <td className="py-3.5 px-4">
+                              {role === 'LAB_ASSISTANT' ? (
+                                latestCase ? (
+                                  <CaseStatusBadge status={latestCase.status} />
+                                ) : (
+                                  <span className="text-secondaryText/45 text-[11px]">—</span>
+                                )
+                              ) : latestDRStatus ? (
+                                <span className="inline-flex px-2 py-0.5 text-[10.5px] font-bold rounded border bg-warning/5 border-warning/20 text-[#C58A3B]">
+                                  {latestDRStatus.replace('_', ' ')}
+                                </span>
+                              ) : (
+                                <span className="text-secondaryText/45 text-[11px]">—</span>
+                              )}
+                            </td>
+                          </>
+                        )}
                         <td className="py-3.5 px-4 text-right">
                           <div className="flex justify-end gap-3 text-[12.5px] font-bold">
                             <Link
@@ -276,12 +291,14 @@ export default function PatientsPage() {
                             >
                               View
                             </Link>
-                            <Link
-                              to={`/dashboard/new-screening?patientId=${p.id}`}
-                              className="text-[#238B8E] hover:text-primaryNavy transition-all"
-                            >
-                              Screen
-                            </Link>
+                            {role !== 'HOSPITAL_ADMIN' && (
+                              <Link
+                                  to={`/dashboard/new-screening?patientId=${p.id}`}
+                                  className="text-[#238B8E] hover:text-primaryNavy transition-all"
+                              >
+                                Screen
+                              </Link>
+                            )}
                           </div>
                         </td>
                       </tr>

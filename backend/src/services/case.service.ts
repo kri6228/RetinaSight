@@ -400,3 +400,78 @@ export const updateCase = async (
     },
   });
 };
+
+/**
+ * Securely deletes a patient case along with its related child entities in a transaction.
+ * Only allowed for unreviewed / non-finalized cases.
+ */
+export const deleteCaseById = async (
+  organizationId: string,
+  id: string,
+  role: string,
+  userId: string,
+) => {
+  // 1. Fetch case with relations
+  const patientCase = await prisma.patientCase.findFirst({
+    where: {
+      id,
+      organizationId,
+    },
+    include: {
+      prediction: true,
+      doctorReview: true,
+    },
+  });
+
+  if (!patientCase) {
+    throw new ApiError(404, 'Case not found');
+  }
+
+  // 2. Reject if the case is already completed/finalized or reviewed
+  if (
+    patientCase.status === CaseStatus.COMPLETED ||
+    patientCase.status === CaseStatus.REVIEWED ||
+    (patientCase.doctorReview && (patientCase.doctorReview.status as string) === 'COMPLETED')
+  ) {
+    throw new ApiError(
+      400,
+      'Cannot cancel or delete a screening case that has already been finalized/reviewed by a Doctor.',
+    );
+  }
+
+  // 3. Authorization check: creator or HOSPITAL_ADMIN
+  if (role !== 'HOSPITAL_ADMIN' && patientCase.createdById !== userId) {
+    throw new ApiError(
+      403,
+      'Unauthorized: Only the creator of this case or an organization administrator can delete it.',
+    );
+  }
+
+  // 4. Cascade delete via transaction
+  await prisma.$transaction(async (tx) => {
+    // A. Delete Prediction
+    if (patientCase.prediction) {
+      await tx.prediction.delete({
+        where: { caseId: id },
+      });
+    }
+
+    // B. Delete DoctorReview
+    if (patientCase.doctorReview) {
+      await tx.doctorReview.delete({
+        where: { caseId: id },
+      });
+    }
+
+    // C. Delete MedicalImages
+    await tx.medicalImage.deleteMany({
+      where: { caseId: id },
+    });
+
+    // D. Delete PatientCase
+    await tx.patientCase.delete({
+      where: { id },
+    });
+  });
+};
+

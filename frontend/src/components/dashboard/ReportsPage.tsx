@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Printer, FileText, ShieldAlert, Loader2 } from 'lucide-react'
+import { ArrowLeft, Printer, FileText, ShieldAlert, Loader2, ChevronDown, ChevronUp } from 'lucide-react'
 import { api } from '../../lib/api'
 import { SeverityBadge } from './shared/StatusBadges'
 import logo from '../../assets/logo.png'
@@ -18,6 +18,14 @@ export default function ReportsPage() {
 
   const [loading, setLoading] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
+  const [expandedPatients, setExpandedPatients] = useState<Record<string, boolean>>({})
+
+  const toggleExpand = (patientId: string) => {
+    setExpandedPatients((prev) => ({
+      ...prev,
+      [patientId]: !prev[patientId]
+    }))
+  }
 
   const fetchScreenings = async () => {
     setLoading(true)
@@ -40,6 +48,15 @@ export default function ReportsPage() {
   useEffect(() => {
     fetchScreenings()
   }, [])
+
+  useEffect(() => {
+    if (cases.length > 0) {
+      const firstPatientId = cases[0].patient?.id
+      if (firstPatientId) {
+        setExpandedPatients((prev) => ({ ...prev, [firstPatientId]: true }))
+      }
+    }
+  }, [cases])
 
   useEffect(() => {
     const fetchActiveReportData = async () => {
@@ -311,70 +328,125 @@ export default function ReportsPage() {
         </div>
       )}
 
-      {/* Reports Listing Grid */}
-      <div className="bg-white border border-clinicalBorder rounded-lg shadow-sm overflow-hidden min-h-[200px] relative flex flex-col justify-between">
+      {/* Reports Listing Grid grouped by patient */}
+      <div className="space-y-4 min-h-[200px] relative">
         
         {loading ? (
-          <div className="flex flex-col items-center justify-center py-20 gap-2 text-secondaryText">
+          <div className="bg-white border border-clinicalBorder rounded-lg flex flex-col items-center justify-center py-20 gap-2 text-secondaryText shadow-sm">
             <Loader2 className="w-8 h-8 animate-spin text-medicalBlue" />
             <span className="text-[13px] font-medium">Loading reports directory...</span>
           </div>
         ) : cases.length === 0 ? (
-          <div className="py-16 text-center text-secondaryText text-[13.5px]">
+          <div className="bg-white border border-clinicalBorder rounded-lg py-16 text-center text-secondaryText text-[13.5px] shadow-sm">
             No reviewed screening cases are currently available to generate reports. Mark screenings as Reviewed first.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-[13px]">
-              <thead>
-                <tr className="border-b border-clinicalBorder/80 bg-clinicalBg/30 text-secondaryText font-bold">
-                  <th className="py-3 px-4">Report No</th>
-                  <th className="py-3 px-4">Patient Name</th>
-                  <th className="py-3 px-4">Patient ID</th>
-                  <th className="py-3 px-4">Review Date</th>
-                  <th className="py-3 px-4">AI Diagnosis</th>
-                  <th className="py-3 px-4">Ophthalmologist</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-clinicalBg">
-                {cases.map((s) => {
-                  const patientName = s.patient ? `${s.patient.firstName} ${s.patient.lastName}` : 'N/A'
-                  const patientCode = s.patient?.patientCode || 'N/A'
-                  const predClass = s.prediction?.predictedClass || 0
-                  const doctorName = s.doctorReview && s.doctorReview.doctor
-                    ? `Dr. ${s.doctorReview.doctor.firstName} ${s.doctorReview.doctor.lastName}`
-                    : 'Ophthalmologist'
-                  
-                  return (
-                    <tr key={s.id} className="hover:bg-clinicalBg/45 transition-colors">
-                      <td className="py-3.5 px-4 font-mono font-bold text-[#2878A5]">#{s.id.substring(0, 8).toUpperCase()}-RP</td>
-                      <td className="py-3.5 px-4 font-bold text-primaryNavy">{patientName}</td>
-                      <td className="py-3.5 px-4 font-mono text-secondaryText">{patientCode}</td>
-                      <td className="py-3.5 px-4 text-secondaryText">
-                        {s.doctorReview?.createdAt ? new Date(s.doctorReview.createdAt).toLocaleDateString() : 'N/A'}
-                      </td>
-                      <td className="py-3.5 px-4">
-                        <SeverityBadge severity={predClass} />
-                      </td>
-                      <td className="py-3.5 px-4 text-secondaryText font-semibold">
-                        {doctorName}
-                      </td>
-                      <td className="py-3.5 px-4 text-right">
-                        <Link
-                          to={`/dashboard/reports?caseId=${s.id}`}
-                          className="inline-flex items-center gap-1.5 text-[#238B8E] hover:text-primaryNavy font-bold transition-all text-[12.5px]"
-                        >
-                          <FileText className="w-4 h-4" />
-                          <span>Inspect Report</span>
-                        </Link>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
+          (() => {
+            // Group cases by patient
+            const patientGroups: Record<string, { patient: any; cases: any[] }> = {}
+            cases.forEach((c) => {
+              const pId = c.patient?.id || 'unknown'
+              if (!patientGroups[pId]) {
+                patientGroups[pId] = {
+                  patient: c.patient || { firstName: 'Unknown', lastName: 'Patient', patientCode: 'N/A', id: 'unknown' },
+                  cases: []
+                }
+              }
+              patientGroups[pId].cases.push(c)
+            })
+            const groupedPatients = Object.values(patientGroups)
+
+            return groupedPatients.map((group) => {
+              const p = group.patient
+              const isExpanded = !!expandedPatients[p.id]
+
+              return (
+                <div key={p.id} className="bg-white border border-clinicalBorder rounded-lg shadow-sm overflow-hidden text-left transition-all duration-200">
+                  {/* Patient Accordion Header Row */}
+                  <button
+                    onClick={() => toggleExpand(p.id)}
+                    className="w-full bg-clinicalBg/20 hover:bg-clinicalBg/35 border-b border-clinicalBorder/80 px-4 py-3.5 flex items-center justify-between transition-colors focus:outline-none"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-full bg-[#2878A5] text-white flex items-center justify-center font-bold text-[13.5px] uppercase">
+                        {p.lastName?.[0] || 'P'}
+                      </div>
+                      <div className="text-left">
+                        <h3 className="font-extrabold text-primaryNavy text-[14px] leading-snug">
+                          {p.firstName} {p.lastName}
+                        </h3>
+                        <span className="text-[10.5px] font-mono font-bold text-secondaryText/75">
+                          Patient ID: {p.patientCode}
+                        </span>
+                      </div>
+                    </div>
+                    
+                    <div className="flex items-center gap-4">
+                      <span className="text-[11px] bg-[#EAF3F7] text-[#2878A5] font-extrabold px-2.5 py-0.5 rounded border border-[#2878A5]/10">
+                        {group.cases.length} {group.cases.length === 1 ? 'Report' : 'Reports'}
+                      </span>
+                      {isExpanded ? (
+                        <ChevronUp className="w-4 h-4 text-secondaryText/70" />
+                      ) : (
+                        <ChevronDown className="w-4 h-4 text-secondaryText/70" />
+                      )}
+                    </div>
+                  </button>
+
+                  {/* Expandable Case list inside this patient */}
+                  {isExpanded && (
+                    <div className="overflow-x-auto animate-in fade-in slide-in-from-top-1 duration-150">
+                      <table className="w-full text-left text-[13px]">
+                        <thead>
+                          <tr className="border-b border-clinicalBorder bg-[#FAFBFA] text-secondaryText text-[11px] font-bold tracking-wide uppercase">
+                            <th className="py-2.5 px-4">Report No</th>
+                            <th className="py-2.5 px-4">Review Date</th>
+                            <th className="py-2.5 px-4">AI Diagnosis</th>
+                            <th className="py-2.5 px-4">Ophthalmologist</th>
+                            <th className="py-2.5 px-4 text-right">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-clinicalBg">
+                          {group.cases.map((s) => {
+                            const predClass = s.prediction?.predictedClass || 0
+                            const doctorName = s.doctorReview && s.doctorReview.doctor
+                              ? `Dr. ${s.doctorReview.doctor.firstName} ${s.doctorReview.doctor.lastName}`
+                              : 'Ophthalmologist'
+                            
+                            return (
+                              <tr key={s.id} className="hover:bg-clinicalBg/25 transition-colors">
+                                <td className="py-3 px-4 font-mono font-bold text-[#2878A5]">
+                                  #{s.id.substring(0, 8).toUpperCase()}-RP
+                                </td>
+                                <td className="py-3 px-4 text-secondaryText">
+                                  {s.doctorReview?.createdAt ? new Date(s.doctorReview.createdAt).toLocaleDateString() : 'N/A'}
+                                </td>
+                                <td className="py-3 px-4">
+                                  <SeverityBadge severity={predClass} />
+                                </td>
+                                <td className="py-3 px-4 text-secondaryText font-semibold">
+                                  {doctorName}
+                                </td>
+                                <td className="py-3 px-4 text-right">
+                                  <Link
+                                    to={`/dashboard/reports?caseId=${s.id}`}
+                                    className="inline-flex items-center gap-1 text-[#238B8E] hover:text-primaryNavy font-bold transition-all text-[12px]"
+                                  >
+                                    <FileText className="w-3.5 h-3.5" />
+                                    <span>Inspect Report</span>
+                                  </Link>
+                                </td>
+                              </tr>
+                            )
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              )
+            })
+          })()
         )}
 
       </div>

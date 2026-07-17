@@ -36,10 +36,18 @@ export const createCase = async (
       return;
     }
 
+    const inputData = parseResult.data;
+
+    // Auto-assign DOCTOR as the case reviewer when they create the case themselves
+    // (no explicit assignedDoctorId in the request body)
+    if (user.role === 'DOCTOR' && !inputData.assignedDoctorId) {
+      inputData.assignedDoctorId = user.id;
+    }
+
     const patientCase = await caseService.createCase(
       organizationId,
       user.id,
-      parseResult.data,
+      inputData,
     );
 
     res.status(201).json({
@@ -51,6 +59,7 @@ export const createCase = async (
     next(error);
   }
 };
+
 
 export const listCases = async (
   req: Request,
@@ -350,3 +359,40 @@ export const triggerPrediction = async (
     next(error);
   }
 };
+
+export const deleteCase = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> => {
+  try {
+    const user = req.user;
+    if (!user) {
+      throw new ApiError(401, 'Unauthorized');
+    }
+    const organizationId = user.organizationId;
+    if (!organizationId) {
+      throw new ApiError(400, 'User is not associated with any organization');
+    }
+
+    const caseId = req.params['caseId'] as string;
+    const uuidParse = uuidSchema.safeParse(caseId);
+    if (!uuidParse.success) {
+      res.status(400).json({
+        success: false,
+        message: 'Validation error: Invalid case ID format',
+      });
+      return;
+    }
+
+    await caseService.deleteCaseById(organizationId, caseId, user.role, user.id);
+
+    res.status(200).json({
+      success: true,
+      message: 'Screening case has been cancelled and deleted successfully.',
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+

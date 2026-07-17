@@ -61,4 +61,11 @@ router.post(
   reviewController.completeCase,
 );
 
+// DELETE /api/v1/cases/:caseId — DOCTOR, LAB_ASSISTANT, HOSPITAL_ADMIN
+router.delete(
+  '/:caseId',
+  requireRole('HOSPITAL_ADMIN', 'DOCTOR', 'LAB_ASSISTANT'),
+  caseController.deleteCase,
+);
+
 export default router;

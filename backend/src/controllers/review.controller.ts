@@ -162,7 +162,8 @@ export const getReview = async (
           processingTime: result.prediction.processingTime,
           createdAt: result.prediction.createdAt,
         },
-        review: {
+        // review may be null if doctor has not yet submitted sign-off
+        review: result.review ? {
           id: result.review.id,
           caseId: result.review.caseId,
           doctorId: result.review.doctorId,
@@ -176,7 +177,7 @@ export const getReview = async (
           status: result.review.status,
           reviewedAt: result.review.reviewedAt,
           createdAt: result.review.createdAt,
-        },
+        } : null,
       },
     });
   } catch (error) {

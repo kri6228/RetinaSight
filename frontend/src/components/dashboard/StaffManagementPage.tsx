@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Search, UserPlus, X, ShieldAlert, Check, Ban, AlertTriangle, Link as LinkIcon, Copy } from 'lucide-react'
+import { Search, UserPlus, X, ShieldAlert, Check, Ban, AlertTriangle, Link as LinkIcon, Copy, Loader2, KeyRound } from 'lucide-react'
 import { api } from '../../lib/api'
 
 interface Staff {
@@ -31,6 +31,14 @@ export default function StaffManagementPage() {
   const [errorMessage, setErrorMessage] = useState('')
   const [successMessage, setSuccessMessage] = useState('')
   const [generatedInviteUrl, setGeneratedInviteUrl] = useState('')
+
+  // Reset Password Modal States
+  const [showResetModal, setShowResetModal] = useState(false)
+  const [resettingUser, setResettingUser] = useState<Staff | null>(null)
+  const [newPassword, setNewPassword] = useState('')
+  const [resetError, setResetError] = useState('')
+  const [resetSuccess, setResetSuccess] = useState('')
+  const [resetLoading, setResetLoading] = useState(false)
 
   const verifyAdminRole = () => {
     const currentRole = localStorage.getItem('retinasight_role') || 'HOSPITAL_ADMIN'
@@ -108,6 +116,33 @@ export default function StaffManagementPage() {
       }
     } catch (err: any) {
       setErrorMessage(err.message || 'Failed to send invitation')
+    }
+  }
+
+  const handleResetPasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!resettingUser) return
+    setResetError('')
+    setResetSuccess('')
+    if (newPassword.length < 6) {
+      setResetError('Password must be at least 6 characters long.')
+      return
+    }
+
+    setResetLoading(true)
+    try {
+      await api.resetStaffPassword(resettingUser.id, newPassword)
+      setResetSuccess(`Password has been reset successfully!`)
+      setNewPassword('')
+      setTimeout(() => {
+        setShowResetModal(false)
+        setResettingUser(null)
+        setResetSuccess('')
+      }, 2000)
+    } catch (err: any) {
+      setResetError(err.message || 'Failed to reset password.')
+    } finally {
+      setResetLoading(false)
     }
   }
 
@@ -237,26 +272,43 @@ export default function StaffManagementPage() {
                     </td>
                     <td className="py-3.5 px-4 text-right">
                       {member.role !== 'HOSPITAL_ADMIN' && (
-                        <button
-                          onClick={() => toggleStaffStatus(member.id, member.status)}
-                          className={`inline-flex items-center gap-1 font-bold text-[12px] transition-all ${
-                            member.status === 'ACTIVE'
-                              ? 'text-[#B75454] hover:text-red-800'
-                              : 'text-[#4C8B72] hover:text-emerald-800'
-                          }`}
-                        >
-                          {member.status === 'ACTIVE' ? (
-                            <>
-                              <Ban className="w-3.5 h-3.5" />
-                              <span>Deactivate</span>
-                            </>
-                          ) : (
-                            <>
-                              <Check className="w-3.5 h-3.5" />
-                              <span>Activate</span>
-                            </>
-                          )}
-                        </button>
+                        <div className="flex justify-end gap-3.5 items-center">
+                          <button
+                            onClick={() => {
+                              setResettingUser(member)
+                              setNewPassword('')
+                              setResetError('')
+                              setResetSuccess('')
+                              setShowResetModal(true)
+                            }}
+                            className="inline-flex items-center gap-1 font-bold text-[12px] text-[#2878A5] hover:text-[#238B8E] transition-all"
+                            title="Reset Staff Password"
+                          >
+                            <KeyRound className="w-3.5 h-3.5" />
+                            <span>Reset Password</span>
+                          </button>
+
+                          <button
+                            onClick={() => toggleStaffStatus(member.id, member.status)}
+                            className={`inline-flex items-center gap-1 font-bold text-[12px] transition-all ${
+                              member.status === 'ACTIVE'
+                                ? 'text-[#B75454] hover:text-red-800'
+                                : 'text-[#4C8B72] hover:text-emerald-800'
+                            }`}
+                          >
+                            {member.status === 'ACTIVE' ? (
+                              <>
+                                <Ban className="w-3.5 h-3.5" />
+                                <span>Deactivate</span>
+                              </>
+                            ) : (
+                              <>
+                                <Check className="w-3.5 h-3.5" />
+                                <span>Activate</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
                       )}
                     </td>
                   </tr>
@@ -358,6 +410,82 @@ export default function StaffManagementPage() {
                   className="px-4 py-2 bg-[#238B8E] hover:bg-primaryNavy text-white font-bold rounded shadow-sm transition-all text-[12.5px]"
                 >
                   Send Invitation Email
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+      {/* Reset Password Modal */}
+      {showResetModal && resettingUser && (
+        <div className="fixed inset-0 bg-black/55 backdrop-blur-sm flex items-center justify-center z-50 p-4 select-none animate-in fade-in duration-200">
+          <div className="bg-white border border-clinicalBorder rounded-lg w-full max-w-md p-6 shadow-xl relative animate-in zoom-in-95 duration-150">
+            <button
+              onClick={() => {
+                setShowResetModal(false)
+                setResettingUser(null)
+              }}
+              className="absolute top-4 right-4 text-secondaryText/70 hover:text-primaryNavy p-1 rounded-lg"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <h3 className="text-lg font-extrabold text-primaryNavy tracking-tight border-b border-clinicalBg pb-3 mb-4 text-left flex items-center gap-2">
+              <KeyRound className="w-5 h-5 text-[#2878A5]" />
+              <span>Reset Credentials</span>
+            </h3>
+
+            <p className="text-[12.5px] text-secondaryText mb-4 text-left">
+              Type a new secure password for <strong>{resettingUser.firstName} {resettingUser.lastName}</strong> ({resettingUser.email}).
+            </p>
+
+            {resetError && (
+              <div className="mb-4 bg-critical/10 border border-critical/35 text-critical p-2.5 rounded text-[12px] flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <span>{resetError}</span>
+              </div>
+            )}
+
+            {resetSuccess && (
+              <div className="mb-4 bg-success/10 border border-success/35 text-success p-3 rounded text-[12.5px] flex items-center gap-2 font-bold">
+                <Check className="w-4 h-4" />
+                <span>{resetSuccess}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleResetPasswordSubmit} className="space-y-4 text-left">
+              <div className="flex flex-col space-y-1">
+                <label className="text-[11px] font-bold text-primaryNavy uppercase">New Secure Password</label>
+                <input
+                  type="password"
+                  placeholder="••••••••"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  disabled={resetLoading}
+                  className="h-10 px-3 border border-clinicalBorder rounded text-[13px] bg-warmWhite focus:outline-none focus:border-medicalBlue"
+                  required
+                />
+              </div>
+
+              <div className="flex justify-end gap-3 pt-3 border-t border-clinicalBg">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowResetModal(false)
+                    setResettingUser(null)
+                  }}
+                  disabled={resetLoading}
+                  className="px-4 py-2 border rounded font-semibold text-secondaryText hover:bg-clinicalBg hover:text-primaryNavy transition-all text-[12.5px]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={resetLoading}
+                  className="px-4 py-2 bg-[#238B8E] hover:bg-primaryNavy text-white font-bold rounded shadow-sm transition-all text-[12.5px] flex items-center gap-1.5"
+                >
+                  {resetLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+                  <span>Save Password</span>
                 </button>
               </div>
             </form>

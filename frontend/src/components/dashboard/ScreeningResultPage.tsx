@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams, useNavigate } from 'react-router-dom'
-import { ArrowLeft, CheckCircle2, FileText, Check, ShieldAlert, Loader2 } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, FileText, Check, ShieldAlert, Loader2, ZoomIn, ZoomOut, Maximize2, RotateCcw } from 'lucide-react'
 import { api } from '../../lib/api'
 import { SeverityBadge, CaseStatusBadge } from './shared/StatusBadges'
 
@@ -20,6 +20,10 @@ export default function ScreeningResultPage() {
   const [sliderPos, setSliderPos] = useState(50)
   const [viewMode, setViewMode] = useState<'slider' | 'side-by-side'>('slider')
 
+  // Image quality viewer zoom and rotation states
+  const [zoom, setZoom] = useState(1)
+  const [rotation, setRotation] = useState(0)
+
   // Review states
   const [notes, setNotes] = useState('')
   const [successMsg, setSuccessMsg] = useState('')
@@ -29,6 +33,46 @@ export default function ScreeningResultPage() {
 
   // Active user role to restrict clinical submit reviews to DOCTOR only
   const role = localStorage.getItem('retinasight_role') || 'DOCTOR'
+
+  // Prediction trigger states for Doctors
+  const [runningPrediction, setRunningPrediction] = useState(false)
+  const [predictionError, setPredictionError] = useState('')
+
+  // Deletion states
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
+
+  const handleDeleteCase = async () => {
+    if (!id) return
+    const confirmed = window.confirm(
+      'Are you sure you want to cancel and delete this screening case? This action will permanently remove this case and its uploaded images, and cannot be undone.'
+    )
+    if (!confirmed) return
+
+    setDeleting(true)
+    setDeleteError('')
+    try {
+      await api.deleteCase(id)
+      navigate(`/dashboard/patients/${patient?.id || ''}`)
+    } catch (err: any) {
+      setDeleteError(err.message || 'Failed to cancel the screening case.')
+      setDeleting(false)
+    }
+  }
+
+  const handleTriggerPrediction = async () => {
+    if (!id) return
+    setRunningPrediction(true)
+    setPredictionError('')
+    try {
+      await api.triggerPrediction(id)
+      await fetchScreeningDetails()
+    } catch (err: any) {
+      setPredictionError(err.message || 'Failed to trigger AI diagnostic inference.')
+    } finally {
+      setRunningPrediction(false)
+    }
+  }
 
   const fetchScreeningDetails = async () => {
     if (!id) return
@@ -157,6 +201,208 @@ export default function ScreeningResultPage() {
   const isReviewed = caseObj.status === 'REVIEWED' || caseObj.status === 'COMPLETED'
   const reviewerName = review && review.doctor ? `Dr. ${review.doctor.firstName} ${review.doctor.lastName}` : 'Ophthalmologist'
 
+  if (role === 'LAB_ASSISTANT') {
+    const isReviewed = caseObj.status === 'REVIEWED' || caseObj.status === 'COMPLETED'
+    const docName = caseObj.assignedDoctor
+      ? `Dr. ${caseObj.assignedDoctor.firstName} ${caseObj.assignedDoctor.lastName}`
+      : 'Ophthalmologist'
+
+    return (
+      <div className="space-y-6 text-left pb-10 select-none">
+        {/* Return link */}
+        <div className="flex items-center justify-between border-b border-clinicalBorder/50 pb-5">
+          <Link
+            to={`/dashboard/patients/${patient.id}`}
+            className="inline-flex items-center gap-1.5 text-secondaryText hover:text-primaryNavy text-[12px] font-bold transition-all"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back to {patient.firstName}'s Profile</span>
+          </Link>
+          <span className="text-[12px] text-secondaryText font-mono uppercase tracking-wide">
+            CASE_ID: #{caseObj.id.toUpperCase()}
+          </span>
+        </div>
+
+        {/* Main visual comparison grid layout (simplified) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          
+          {/* Left Column: Image viewer workspace */}
+          <div className="lg:col-span-7 bg-[#0b0504] border border-clinicalBorder rounded-xl p-5 flex flex-col justify-between items-center min-h-[440px] relative">
+            <div className="w-full flex items-center justify-between text-white border-b border-white/10 pb-3 mb-4">
+              <span className="text-[12px] font-bold tracking-wide">Patient Retinal Scan</span>
+            </div>
+
+            {/* Viewer viewport */}
+            <div className="flex-1 w-full flex items-center justify-center relative py-4">
+              <div className="relative w-72 h-72 rounded-full overflow-hidden border-2 border-white/20 select-none bg-black shrink-0">
+                {rawImageSrc ? (
+                  <img
+                    src={rawImageSrc}
+                    alt="Raw Fundus Scan"
+                    className="absolute inset-0 w-full h-full object-cover pointer-events-none"
+                    style={{
+                      transform: `scale(${zoom}) rotate(${rotation}deg)`,
+                      transition: 'transform 0.1s ease-out'
+                    }}
+                  />
+                ) : (
+                  <div className="absolute inset-0 flex items-center justify-center text-white/50 text-[11px] font-semibold">
+                    Loading retinal scan...
+                  </div>
+                )}
+
+                {/* Crosshair overlay */}
+                <div className="absolute inset-0 border border-white/5 pointer-events-none flex items-center justify-center">
+                  <div className="w-48 h-48 border border-white/10 rounded-full" />
+                  <div className="absolute h-full w-[0.5px] bg-white/5" />
+                  <div className="absolute w-full h-[0.5px] bg-white/5" />
+                </div>
+              </div>
+
+              {/* Hover tools bar */}
+              <div className="absolute bottom-3 left-1/2 -translate-x-1/2 bg-deepNavy/85 backdrop-blur-sm border border-white/15 rounded-lg px-3 py-1.5 flex items-center gap-3 text-white">
+                <button
+                  type="button"
+                  onClick={() => setZoom(Math.min(zoom + 0.25, 3))}
+                  className="p-1 hover:bg-white/10 rounded"
+                  title="Zoom In"
+                >
+                  <ZoomIn className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setZoom(Math.max(zoom - 0.25, 0.75))}
+                  className="p-1 hover:bg-white/10 rounded"
+                  title="Zoom Out"
+                >
+                  <ZoomOut className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRotation(rotation + 90)}
+                  className="p-1 hover:bg-white/10 rounded"
+                  title="Rotate 90"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setZoom(1); setRotation(0) }}
+                  className="p-1 hover:bg-white/10 rounded"
+                  title="Reset view"
+                >
+                  <Maximize2 className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+            
+            <span className="text-[9.5px] text-white/40 font-mono tracking-wider">
+              Quality Assurance view only. AI analytical models are restricted to Doctor views.
+            </span>
+          </div>
+
+          {/* Right Column: Case Summary */}
+          <div className="lg:col-span-5 space-y-5">
+            <div className="bg-white border border-clinicalBorder rounded-lg p-5 shadow-sm space-y-4">
+              <h3 className="text-[12px] font-bold text-primaryNavy uppercase tracking-wider border-b border-clinicalBg pb-2.5">
+                Retinal Case Summary
+              </h3>
+
+              <div className="space-y-3.5 text-[12.5px]">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <span className="text-[9.5px] uppercase font-bold text-secondaryText/50 block">Patient Name</span>
+                    <strong className="text-primaryNavy block font-bold mt-0.5">{patient.firstName} {patient.lastName}</strong>
+                  </div>
+                  <div>
+                    <span className="text-[9.5px] uppercase font-bold text-secondaryText/50 block">Patient Code</span>
+                    <strong className="text-primaryNavy font-mono block font-bold mt-0.5">{patient.patientCode}</strong>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4 border-t border-clinicalBg pt-3">
+                  <div>
+                    <span className="text-[9.5px] uppercase font-bold text-secondaryText/50 block">Case Status</span>
+                    <div className="mt-1"><CaseStatusBadge status={caseObj.status} /></div>
+                  </div>
+                  <div>
+                    <span className="text-[9.5px] uppercase font-bold text-secondaryText/50 block">Assigned Doctor</span>
+                    <strong className="text-primaryNavy block font-bold mt-0.5">{docName}</strong>
+                  </div>
+                </div>
+
+                <div className="border-t border-clinicalBg pt-3">
+                  <span className="text-[9.5px] uppercase font-bold text-secondaryText/50 block">Uploaded On</span>
+                  <span className="text-secondaryText font-semibold block mt-0.5">
+                    {new Date(caseObj.createdAt).toLocaleString()}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Doctor Clinical Notes Summary */}
+            <div className="bg-white border border-clinicalBorder rounded-lg p-5 shadow-sm space-y-3">
+              <h3 className="text-[12px] font-bold text-primaryNavy uppercase tracking-wider border-b border-clinicalBg pb-2.5">
+                Ophthalmologist Clinical Review
+              </h3>
+
+              {isReviewed ? (
+                <div className="space-y-3 text-left">
+                  <div className="p-3 bg-[#EAF3F7] rounded border border-clinicalBorder/55">
+                    <span className="text-[9px] uppercase font-bold text-[#2878A5] block mb-1">Final Diagnosis Notes / Summary</span>
+                    <p className="text-[13px] text-primaryNavy font-medium leading-relaxed italic">
+                      "{notes || 'No assessment notes written.'}"
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-between text-[11px] font-bold text-secondaryText/80">
+                    <span>Reviewed by: {docName}</span>
+                    {review?.reviewedAt && (
+                      <span>{new Date(review.reviewedAt).toLocaleDateString()}</span>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <div className="p-4 bg-[#FAFBFA] border border-clinicalBorder rounded text-center space-y-2">
+                  <ShieldAlert className="w-6 h-6 text-warning mx-auto" />
+                  <p className="text-[12.5px] text-secondaryText font-bold">
+                    Clinical Review Pending
+                  </p>
+                  <p className="text-[11.5px] text-secondaryText/65 leading-relaxed">
+                    Retinal scan has been safely assigned to <strong>{docName}</strong>. Once reviewed, doctor prescription summaries will be displayed here.
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {/* Cancel Screening button for Lab Assistants */}
+            {!isReviewed && (
+              <div className="pt-3">
+                <button
+                  onClick={handleDeleteCase}
+                  disabled={deleting}
+                  className="w-full h-10 border border-critical/35 bg-critical/5 hover:bg-critical/10 text-critical font-bold rounded shadow-sm text-[12.5px] transition-all flex items-center justify-center gap-1.5"
+                >
+                  {deleting ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <ShieldAlert className="w-4 h-4" />
+                  )}
+                  <span>{deleting ? 'Cancelling...' : 'Cancel & Delete Screening'}</span>
+                </button>
+                {deleteError && (
+                  <div className="text-[11.5px] text-critical font-bold mt-2 text-center">
+                    {deleteError}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // ── DOCTOR / HOSPITAL_ADMIN View (Full diagnostics & ML trigger control) ──
   return (
     <div className="space-y-6 text-left pb-10 select-none">
       
@@ -379,9 +625,35 @@ export default function ScreeningResultPage() {
               </div>
 
               {!prediction ? (
-                <div className="p-3 bg-[#FAFBFA] border border-clinicalBorder text-secondaryText text-center rounded text-[12px] italic">
-                  Waiting for AI diagnostic pipeline to complete.
-                </div>
+                role === 'DOCTOR' ? (
+                  <div className="p-4 border-2 border-dashed border-medicalBlue/40 bg-medicalBlue/5 rounded-lg text-center space-y-3">
+                    <p className="text-[12.5px] text-primaryNavy font-semibold leading-relaxed">
+                      AI diagnostic inference is pending for this scan. Trigger prediction to analyze severity and generate attention maps.
+                    </p>
+                    {predictionError && (
+                      <div className="text-[11.5px] text-critical font-bold">{predictionError}</div>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleTriggerPrediction}
+                      disabled={runningPrediction}
+                      className="w-full h-10 bg-[#238B8E] hover:bg-primaryNavy text-white font-bold rounded shadow-sm text-[12.5px] transition-all flex items-center justify-center gap-1.5 disabled:opacity-50"
+                    >
+                      {runningPrediction ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          <span>Running ML Inference...</span>
+                        </>
+                      ) : (
+                        <span>Run AI Diagnostic Inference</span>
+                      )}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="p-3 bg-[#FAFBFA] border border-clinicalBorder text-secondaryText text-center rounded text-[12px] italic">
+                    Waiting for assigned Doctor to trigger AI diagnostics.
+                  </div>
+                )
               ) : !isReviewed ? (
                 role === 'DOCTOR' ? (
                   <button
@@ -412,14 +684,36 @@ export default function ScreeningResultPage() {
 
           {/* Action triggers list */}
           <div className="flex flex-col sm:flex-row gap-3">
-            <Link
-              to={`/dashboard/reports?caseId=${caseObj.id}`}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 border border-clinicalBorder bg-white hover:bg-clinicalBg text-primaryNavy font-semibold p-2.5 rounded shadow-sm text-[12px] transition-colors"
-            >
-              <FileText className="w-4 h-4 text-[#2878A5]" />
-              <span>Generate Diagnostic Report</span>
-            </Link>
+            {role !== 'LAB_ASSISTANT' && (
+              <Link
+                to={`/dashboard/reports?caseId=${caseObj.id}`}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 border border-clinicalBorder bg-white hover:bg-clinicalBg text-primaryNavy font-semibold p-2.5 rounded shadow-sm text-[12px] transition-colors"
+              >
+                <FileText className="w-4 h-4 text-[#2878A5]" />
+                <span>Generate Diagnostic Report</span>
+              </Link>
+            )}
+
+            {!isReviewed && (
+              <button
+                onClick={handleDeleteCase}
+                disabled={deleting}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 border border-critical/35 bg-critical/5 hover:bg-critical/10 text-critical font-bold p-2.5 rounded shadow-sm text-[12px] transition-all"
+              >
+                {deleting ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <ShieldAlert className="w-4 h-4" />
+                )}
+                <span>{deleting ? 'Cancelling...' : 'Cancel & Delete Screening'}</span>
+              </button>
+            )}
           </div>
+          {deleteError && (
+            <div className="text-[11.5px] text-critical font-bold mt-2 text-center">
+              {deleteError}
+            </div>
+          )}
 
         </div>
 

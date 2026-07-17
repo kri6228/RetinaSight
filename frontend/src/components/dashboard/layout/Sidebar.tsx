@@ -66,13 +66,12 @@ export default function Sidebar({
   ]
 
   if (role !== 'HOSPITAL_ADMIN') {
-    mainLinks.push({ name: 'New Screening', path: '/dashboard/new-screening', icon: <FilePlus className="w-5 h-5" /> })
+    mainLinks.push(
+      { name: 'New Screening', path: '/dashboard/new-screening', icon: <FilePlus className="w-5 h-5" /> },
+      { name: 'Screening History', path: '/dashboard/history', icon: <History className="w-5 h-5" /> },
+      { name: 'Reports', path: '/dashboard/reports', icon: <FileText className="w-5 h-5" /> }
+    )
   }
-
-  mainLinks.push(
-    { name: 'Screening History', path: '/dashboard/history', icon: <History className="w-5 h-5" /> },
-    { name: 'Reports', path: '/dashboard/reports', icon: <FileText className="w-5 h-5" /> }
-  )
 
   const adminLinks = [
     { name: 'Staff Management', path: '/dashboard/staff', icon: <Users className="w-5 h-5" /> },
@@ -206,7 +205,7 @@ export default function Sidebar({
               <div className="text-left overflow-hidden">
                 <h5 className="text-[12px] font-bold text-white truncate leading-tight">{name}</h5>
                 <span className="text-[9.5px] text-paleBlue/40 block mt-0.5 truncate uppercase tracking-wider font-semibold font-mono">
-                  {role === 'SUPER_ADMIN' ? 'Super Admin' : role === 'HOSPITAL_ADMIN' ? 'Hospital Admin' : 'Doctor'}
+                  {role === 'SUPER_ADMIN' ? 'Super Admin' : role === 'HOSPITAL_ADMIN' ? 'Hospital Admin' : role === 'LAB_ASSISTANT' ? 'Lab Assistant' : 'Doctor'}
                 </span>
               </div>
             )}

@@ -71,18 +71,23 @@ export const triggerPrediction = async (
     });
     clearTimeout(timeoutId);
     if (!response.ok) {
+      let errorDetail = 'Unknown inference error';
+      try {
+        const errBody = (await response.json()) as any;
+        if (errBody && errBody.detail) {
+          errorDetail = errBody.detail;
+        }
+      } catch {}
+
+      if (response.status === 400) {
+        throw new ApiError(400, `AI service error: ${errorDetail}`);
+      }
+
       if (env.NODE_ENV === 'development') {
         useFallback = true;
       } else {
-        let errorDetail = 'Unknown inference error';
-        try {
-          const errBody = (await response.json()) as any;
-          if (errBody && errBody.detail) {
-            errorDetail = errBody.detail;
-          }
-        } catch {}
         throw new ApiError(
-          response.status === 400 ? 400 : 502,
+          502,
           `AI service error: ${errorDetail}`,
         );
       }

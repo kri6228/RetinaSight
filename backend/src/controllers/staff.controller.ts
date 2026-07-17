@@ -399,3 +399,47 @@ export const updateStaffMemberStatus = async (
     next(error);
   }
 };
+
+const resetPasswordSchema = z.object({
+  newPassword: z.string().min(6, { message: 'Password must be at least 6 characters long' }),
+});
+
+export const resetStaffPassword = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> => {
+  try {
+    const userId = req.params['userId'] as string;
+    if (!uuidSchema.safeParse(userId).success) {
+      res.status(400).json({
+        success: false,
+        message: 'Validation error: Invalid user ID format',
+      });
+      return;
+    }
+
+    const parseResult = resetPasswordSchema.safeParse(req.body);
+    if (!parseResult.success) {
+      const messages = parseResult.error.issues.map((issue) => issue.message);
+      res.status(400).json({
+        success: false,
+        message: `Validation error: ${messages.join(', ')}`,
+      });
+      return;
+    }
+
+    await staffService.resetStaffPassword(
+      req.user?.organizationId ?? null,
+      userId,
+      parseResult.data.newPassword,
+    );
+
+    res.status(200).json({
+      success: true,
+      message: 'Staff member password reset successfully',
+    });
+  } catch (error) {
+    next(error);
+  }
+};

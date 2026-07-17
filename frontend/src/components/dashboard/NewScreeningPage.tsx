@@ -35,10 +35,40 @@ export default function NewScreeningPage() {
   const [zoom, setZoom] = useState(1)
   const [rotation, setRotation] = useState(0)
 
+  // Doctor Assignment states for LAB_ASSISTANT role
+  const role = localStorage.getItem('retinasight_role') || 'DOCTOR'
+  const [doctors, setDoctors] = useState<any[]>([])
+  const [selectedDoctorId, setSelectedDoctorId] = useState<string>('')
+  const [loadingDoctors, setLoadingDoctors] = useState(false)
+
   // Step 4 states: simulated processing logs
   const [logs, setLogs] = useState<string[]>([])
   const [analysisProgress, setAnalysisProgress] = useState(0)
   const [errorMessage, setErrorMessage] = useState('')
+
+  // Load active doctors if user is LAB_ASSISTANT
+  useEffect(() => {
+    if (role === 'LAB_ASSISTANT') {
+      const loadDoctors = async () => {
+        setLoadingDoctors(true)
+        try {
+          const res = await api.getStaff({ role: 'DOCTOR' })
+          if (res.success && res.data?.staff) {
+            const activeDocs = (res.data.staff || []).filter((d: any) => d.status === 'ACTIVE')
+            setDoctors(activeDocs)
+            if (activeDocs.length > 0) {
+              setSelectedDoctorId(activeDocs[0].id)
+            }
+          }
+        } catch (err) {
+          console.error('Failed to load doctors list', err)
+        } finally {
+          setLoadingDoctors(false)
+        }
+      }
+      loadDoctors()
+    }
+  }, [role])
 
   // Autoload patient if provided in URL queries
   useEffect(() => {
@@ -102,25 +132,52 @@ export default function NewScreeningPage() {
       setLogs((prev) => [...prev, '[' + new Date().toLocaleTimeString() + '] Registering clinical case record...'])
       const caseRes = await api.createCase({
         patientId: patientObj.id,
-        notes: 'Retinal DR Screening requested'
+        notes: 'Retinal DR Screening requested',
+        assignedDoctorId: role === 'LAB_ASSISTANT' ? selectedDoctorId : undefined
       })
       const caseId = caseRes.data.case.id
       setAnalysisProgress(40)
 
       // 2. Upload Case Image
       setLogs((prev) => [...prev, '[' + new Date().toLocaleTimeString() + '] Uploading raw retinal scan...'])
-      await api.uploadCaseImage(caseId, imageFile)
-      setAnalysisProgress(70)
+      try {
+        await api.uploadCaseImage(caseId, imageFile)
+      } catch (uploadErr: any) {
+        setLogs((prev) => [...prev, '[' + new Date().toLocaleTimeString() + '] ❌ Image upload failed. Rolling back case registration...'])
+        try {
+          await api.deleteCase(caseId)
+        } catch (delErr) {
+          console.error('Failed to rollback orphaned case', delErr)
+        }
+        throw uploadErr
+      }
+      
+      if (role === 'LAB_ASSISTANT') {
+        setAnalysisProgress(100)
+        const docName = doctors.find(d => d.id === selectedDoctorId)
+          ? `Dr. ${doctors.find(d => d.id === selectedDoctorId).firstName} ${doctors.find(d => d.id === selectedDoctorId).lastName}`
+          : 'assigned Ophthalmologist'
+        setLogs((prev) => [
+          ...prev, 
+          '[' + new Date().toLocaleTimeString() + '] Scan uploaded successfully.',
+          '[' + new Date().toLocaleTimeString() + '] Case assigned to ' + docName + '.',
+          '[' + new Date().toLocaleTimeString() + '] Awaiting Doctor verification. Routing to patient file...'
+        ])
+        setTimeout(() => {
+          navigate(`/dashboard/patients/${patientObj.id}`)
+        }, 2000)
+      } else {
+        setAnalysisProgress(70)
+        // 3. Trigger Prediction (DOCTOR only)
+        setLogs((prev) => [...prev, '[' + new Date().toLocaleTimeString() + '] Executing neural network inference & Grad-CAM...'])
+        await api.triggerPrediction(caseId)
+        setAnalysisProgress(100)
+        setLogs((prev) => [...prev, '[' + new Date().toLocaleTimeString() + '] Case saved. Directing to diagnostics board...'])
 
-      // 3. Trigger Prediction
-      setLogs((prev) => [...prev, '[' + new Date().toLocaleTimeString() + '] Executing neural network inference & Grad-CAM...'])
-      await api.triggerPrediction(caseId)
-      setAnalysisProgress(100)
-      setLogs((prev) => [...prev, '[' + new Date().toLocaleTimeString() + '] Case saved. Directing to diagnostics board...'])
-
-      setTimeout(() => {
-        navigate(`/dashboard/history/${caseId}`)
-      }, 1000)
+        setTimeout(() => {
+          navigate(`/dashboard/history/${caseId}`)
+        }, 1000)
+      }
     } catch (err: any) {
       console.error(err)
       setErrorMessage(err.message || 'AI diagnostic pipeline execution failed.')
@@ -342,6 +399,34 @@ export default function NewScreeningPage() {
               </div>
             </div>
 
+            {role === 'LAB_ASSISTANT' && (
+              <div className="w-full max-w-lg text-left space-y-1.5 border border-clinicalBorder rounded-lg p-4 bg-clinicalBg/20">
+                <label className="text-[11.5px] font-bold text-primaryNavy uppercase tracking-wide">Assign Doctor for Clinical Review</label>
+                {loadingDoctors ? (
+                  <div className="flex items-center gap-2 text-[12px] text-secondaryText">
+                    <Loader2 className="w-4 h-4 animate-spin text-[#238B8E]" />
+                    <span>Retrieving active Doctors...</span>
+                  </div>
+                ) : doctors.length === 0 ? (
+                  <div className="text-[12px] text-critical font-bold">
+                    No active Doctors found. Ask your Administrator to activate a Doctor account.
+                  </div>
+                ) : (
+                  <select
+                    value={selectedDoctorId}
+                    onChange={(e) => setSelectedDoctorId(e.target.value)}
+                    className="w-full h-10 px-3 border border-clinicalBorder rounded text-[13px] bg-white text-mainText focus:outline-none focus:border-[#238B8E] cursor-pointer font-medium"
+                  >
+                    {doctors.map((doc) => (
+                      <option key={doc.id} value={doc.id}>
+                        Dr. {doc.firstName} {doc.lastName} ({doc.email})
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+            )}
+
             <div className="flex gap-4 pt-2">
               <button
                 onClick={() => {
@@ -355,9 +440,10 @@ export default function NewScreeningPage() {
               
               <button
                 onClick={() => runAnalysis(selectedPatient)}
-                className="px-4 py-2 bg-[#238B8E] hover:bg-primaryNavy text-white font-bold rounded shadow-sm transition-all text-[12.5px]"
+                disabled={role === 'LAB_ASSISTANT' && !selectedDoctorId}
+                className="px-4 py-2 bg-[#238B8E] hover:bg-primaryNavy text-white font-bold rounded shadow-sm transition-all text-[12.5px] disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                Confirm Image & Analyze
+                {role === 'LAB_ASSISTANT' ? 'Confirm Image & Assign Doctor' : 'Confirm Image & Analyze'}
               </button>
             </div>
 

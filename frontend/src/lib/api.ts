@@ -316,6 +316,19 @@ export const api = {
     return result
   },
 
+  async resetStaffPassword(userId: string, newPassword: string): Promise<any> {
+    const response = await fetch(`${API_BASE}/staff/${userId}/reset-password`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify({ newPassword }),
+    })
+    const result = await response.json().catch(() => ({}))
+    if (!response.ok) {
+      throw new Error(result.message || 'Failed to reset staff password')
+    }
+    return result
+  },
+
   /**
    * Fetch patient list (DOCTOR, LAB_ASSISTANT, HOSPITAL_ADMIN only)
    */
@@ -428,10 +441,7 @@ export const api = {
     return result
   },
 
-  /**
-   * Create a new screening case
-   */
-  async createCase(data: { patientId: string; notes?: string; clinicalReason?: string }): Promise<any> {
+  async createCase(data: { patientId: string; notes?: string; clinicalReason?: string; assignedDoctorId?: string }): Promise<any> {
     const response = await fetch(`${API_BASE}/cases`, {
       method: 'POST',
       headers: getHeaders(),
@@ -440,6 +450,18 @@ export const api = {
     const result = await response.json().catch(() => ({}))
     if (!response.ok) {
       throw new Error(result.message || 'Failed to create case')
+    }
+    return result
+  },
+
+  async deleteCase(caseId: string): Promise<any> {
+    const response = await fetch(`${API_BASE}/cases/${caseId}`, {
+      method: 'DELETE',
+      headers: getHeaders(),
+    })
+    const result = await response.json().catch(() => ({}))
+    if (!response.ok) {
+      throw new Error(result.message || 'Failed to delete case')
     }
     return result
   },
@@ -564,6 +586,58 @@ export const api = {
     const result = await response.json().catch(() => ({}))
     if (!response.ok) {
       throw new Error(result.message || 'Failed to retrieve system audit logs')
+    }
+    return result
+  },
+
+  /**
+   * List HOSPITAL_ADMIN users for a specific organization (SUPER_ADMIN only)
+   */
+  async getOrgAdmins(organizationId: string): Promise<any> {
+    const response = await fetch(`${API_BASE}/organizations/${organizationId}/admins?page=1&limit=50`, {
+      method: 'GET',
+      headers: getHeaders(),
+    })
+    const result = await response.json().catch(() => ({}))
+    if (!response.ok) {
+      throw new Error(result.message || 'Failed to fetch organization admins')
+    }
+    return result
+  },
+
+  /**
+   * Create a HOSPITAL_ADMIN account for an organization (SUPER_ADMIN only)
+   */
+  async createOrgAdmin(organizationId: string, data: {
+    firstName: string
+    lastName: string
+    email: string
+    password: string
+  }): Promise<any> {
+    const response = await fetch(`${API_BASE}/organizations/${organizationId}/admins`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify(data),
+    })
+    const result = await response.json().catch(() => ({}))
+    if (!response.ok) {
+      throw new Error(result.message || 'Failed to create hospital admin')
+    }
+    return result
+  },
+
+  /**
+   * Update HOSPITAL_ADMIN status (SUPER_ADMIN only)
+   */
+  async updateOrgAdminStatus(organizationId: string, userId: string, status: string): Promise<any> {
+    const response = await fetch(`${API_BASE}/organizations/${organizationId}/admins/${userId}/status`, {
+      method: 'PATCH',
+      headers: getHeaders(),
+      body: JSON.stringify({ status }),
+    })
+    const result = await response.json().catch(() => ({}))
+    if (!response.ok) {
+      throw new Error(result.message || 'Failed to update admin status')
     }
     return result
   },
