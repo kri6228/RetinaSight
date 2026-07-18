@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import prisma from '../lib/prisma';
 import ApiError from '../utils/ApiError';
-import { UserRole, InvitationStatus } from '../generated/prisma/client';
+import { UserRole } from '../generated/prisma/client';
 import { generateToken } from '../utils/jwt';
 import { SafeUser } from '../types/auth.types';
 import { AcceptInvitationInput } from '../validators/invitation.validator';
@@ -180,6 +180,7 @@ export const acceptInvitation = async (
         role: user.role,
         status: user.status,
         organizationId: user.organizationId,
+        organizationType: invitation.organization.type,
         organizationStatus: invitation.organization.status,
       },
     };

@@ -108,7 +108,7 @@ export const getImage = async (
     const { caseId } = paramsParse.data;
 
     // Determine type query parameter
-    let imageType = MedicalImageType.RAW;
+    let imageType: MedicalImageType = MedicalImageType.RAW;
     const requestedType = req.query['type'] as string;
     if (requestedType === 'PREPROCESSED') {
       imageType = MedicalImageType.PREPROCESSED;

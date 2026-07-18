@@ -1,7 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import * as auditService from '../services/audit.service';
-import ApiError from '../utils/ApiError';
 
 const listAuditLogsSchema = z.object({
   page: z.preprocess((val) => Number(val || 1), z.number().min(1).default(1)),

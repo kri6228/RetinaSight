@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { UserRole } from '../generated/prisma/client';
 
 export const createInvitationSchema = z.object({
   email: z
@@ -8,7 +7,7 @@ export const createInvitationSchema = z.object({
     .min(1, 'Email cannot be empty')
     .email('Invalid email format'),
   role: z.enum(['DOCTOR', 'LAB_ASSISTANT'], {
-    errorMap: () => ({ message: 'Invalid role assignment. Must be DOCTOR or LAB_ASSISTANT' }),
+    message: 'Invalid role assignment. Must be DOCTOR or LAB_ASSISTANT',
   }),
 });
 
