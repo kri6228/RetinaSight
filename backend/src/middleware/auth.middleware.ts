@@ -69,6 +69,7 @@ export const authenticate = async (
     req.user = {
       id: user.id,
       organizationId: user.organizationId,
+      organizationType: user.organization?.type || null,
       firstName: user.firstName,
       lastName: user.lastName,
       email: user.email,

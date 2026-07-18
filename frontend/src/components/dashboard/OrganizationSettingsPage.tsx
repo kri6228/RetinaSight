@@ -121,8 +121,14 @@ export default function OrganizationSettingsPage() {
       
       {/* Header title */}
       <div className="border-b border-clinicalBorder/50 pb-5">
-        <h1 className="text-2xl font-extrabold text-primaryNavy tracking-tight">Organization Settings</h1>
-        <p className="text-[13px] text-secondaryText mt-0.5">Manage hospital profiles, contact coordinates, and clinical metrics.</p>
+        <h1 className="text-2xl font-extrabold text-primaryNavy tracking-tight">
+          {orgForm.type === 'CLINIC' ? 'Clinic Settings' : 'Organization Settings'}
+        </h1>
+        <p className="text-[13px] text-secondaryText mt-0.5">
+          {orgForm.type === 'CLINIC'
+            ? 'Manage clinic profiles, contact coordinates, and clinical metrics.'
+            : 'Manage hospital profiles, contact coordinates, and clinical metrics.'}
+        </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -130,7 +136,7 @@ export default function OrganizationSettingsPage() {
         {/* Left Side: General Profile Form */}
         <div className="lg:col-span-8 bg-white border border-clinicalBorder rounded-lg p-5 shadow-sm space-y-5">
           <h3 className="text-[12px] font-bold text-primaryNavy uppercase tracking-wider border-b border-clinicalBg pb-2.5">
-            Hospital / Clinic Profile
+            {orgForm.type === 'CLINIC' ? 'Clinic Profile' : 'Hospital / Clinic Profile'}
           </h3>
 
           {errorMessage && (

@@ -38,9 +38,9 @@ describe('Clinical Review Workflow Phase 8 Integration Tests', () => {
       `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}@test.local`;
 
     // --- Organizations ---
-    const orgA = await prisma.organization.create({ data: { name: 'Org A Hospital', type: 'HOSPITAL' } });
+    const orgA = await prisma.organization.create({ data: { name: 'Org A Hospital', type: 'HOSPITAL', status: 'ACTIVE' } });
     orgAId = orgA.id;
-    const orgB = await prisma.organization.create({ data: { name: 'Org B Clinic', type: 'CLINIC' } });
+    const orgB = await prisma.organization.create({ data: { name: 'Org B Clinic', type: 'CLINIC', status: 'ACTIVE' } });
     orgBId = orgB.id;
 
     // --- Users ---

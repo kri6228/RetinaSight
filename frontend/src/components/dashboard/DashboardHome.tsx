@@ -26,6 +26,8 @@ export default function DashboardHome() {
   })
   
   const [role, setRole] = useState<string>('DOCTOR')
+  const [orgType, setOrgType] = useState<string | null>(null)
+  const [auditLogs, setAuditLogs] = useState<any[]>([])
   const [staffList, setStaffList] = useState<any[]>([])
   const [adminStats, setAdminStats] = useState({
     totalDoctors: 0,
@@ -49,8 +51,14 @@ export default function DashboardHome() {
 
     const liveRole = localStorage.getItem('retinasight_role') || 'DOCTOR'
     setRole(liveRole)
+    const liveOrgType = localStorage.getItem('retinasight_org_type')
+    setOrgType(liveOrgType)
 
     const fetchDashboardState = async () => {
+      const currentRole = localStorage.getItem('retinasight_role') || 'DOCTOR'
+      const currentOrgType = localStorage.getItem('retinasight_org_type')
+      setRole(currentRole)
+      setOrgType(currentOrgType)
       try {
         const patientsRes = await api.getPatients({ page: 1, limit: 1 })
 
@@ -121,7 +129,7 @@ export default function DashboardHome() {
         setScreeningActivityData(activitySeries)
 
         // Fetch staff details if role is HOSPITAL_ADMIN
-        if (liveRole === 'HOSPITAL_ADMIN') {
+        if (currentRole === 'HOSPITAL_ADMIN') {
           const staffRes = await api.getStaff()
           if (staffRes.success && staffRes.data) {
             const list = staffRes.data.staff || []
@@ -133,6 +141,18 @@ export default function DashboardHome() {
               totalLabAssistants: labs,
               totalStaff: list.length
             })
+          }
+        }
+
+        // Fetch audit logs if orgType is CLINIC
+        if (currentOrgType === 'CLINIC') {
+          try {
+            const auditRes = await api.getAuditLogs({ page: 1, limit: 10 })
+            if (auditRes.success && auditRes.data?.logs) {
+              setAuditLogs(auditRes.data.logs)
+            }
+          } catch (err) {
+            console.error('Failed to load clinic audit logs', err)
           }
         }
       } catch (err) {
@@ -281,54 +301,155 @@ export default function DashboardHome() {
 
         </div>
 
-        {/* Active Hospital Staff directory list */}
-        <div className="bg-white border border-clinicalBorder rounded-lg p-5 shadow-sm">
-          <div className="flex justify-between items-center mb-4 border-b border-clinicalBg pb-3">
-            <h3 className="text-[13px] font-bold text-primaryNavy uppercase tracking-wider">Hospital Staff Members</h3>
-            <Link to="/dashboard/staff" className="text-medicalBlue hover:underline text-[12px] font-bold">
-              Manage Staff Directory
-            </Link>
-          </div>
+        {orgType === 'CLINIC' ? (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            
+            {/* Recent Clinic Activity (Audit Logs) */}
+            <div className="bg-white border border-clinicalBorder rounded-lg p-5 shadow-sm">
+              <div className="flex justify-between items-center mb-4 border-b border-clinicalBg pb-3">
+                <h3 className="text-[13px] font-bold text-primaryNavy uppercase tracking-wider">Recent Clinic Activity Log</h3>
+                <span className="text-[11px] font-mono text-secondaryText">Audit Trail</span>
+              </div>
 
-          {staffList.length === 0 ? (
-            <div className="py-8 text-center text-secondaryText text-[13px]">
-              No staff members registered in this facility.
+              {auditLogs.length === 0 ? (
+                <div className="py-8 text-center text-secondaryText text-[13px]">
+                  No recent activity logged in this clinic.
+                </div>
+              ) : (
+                <div className="space-y-4 max-h-[340px] overflow-y-auto pr-1">
+                  {auditLogs.map((log) => {
+                    const actorName = log.actor 
+                      ? `${log.actor.firstName} ${log.actor.lastName}` 
+                      : 'System/Unknown'
+                    const actionTime = new Date(log.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                    const actionDate = new Date(log.createdAt).toLocaleDateString()
+                    
+                    // Format action description nicely
+                    let actionDesc = `${log.action.replace(/_/g, ' ')}`
+                    if (log.action === 'USER_LOGIN') actionDesc = 'Logged into the portal'
+                    else if (log.action === 'USER_LOGOUT') actionDesc = 'Logged out from portal'
+                    else if (log.action === 'PATIENT_CREATED') actionDesc = 'Registered a new patient profile'
+                    else if (log.action === 'PATIENT_UPDATED') actionDesc = 'Updated patient profile metadata'
+                    else if (log.action === 'CASE_CREATED') actionDesc = 'Initiated diagnostic screening case'
+                    else if (log.action === 'IMAGE_UPLOADED') actionDesc = 'Uploaded raw retinal fundus image'
+                    else if (log.action === 'PREDICTION_GENERATED') actionDesc = 'AI Prediction computed successfully'
+                    else if (log.action === 'REVIEW_SUBMITTED') actionDesc = 'Submitted final clinical evaluation'
+                    else if (log.action === 'CASE_COMPLETED') actionDesc = 'Completed diagnostic screening workflow'
+
+                    return (
+                      <div key={log.id} className="text-[12.5px] border-l-2 border-[#238B8E] pl-3 py-1 bg-clinicalBg/10 rounded-r">
+                        <div className="flex items-center justify-between font-bold text-primaryNavy">
+                          <span>{actorName}</span>
+                          <span className="text-[10px] font-mono text-secondaryText">{actionDate} {actionTime}</span>
+                        </div>
+                        <p className="text-secondaryText mt-0.5 text-[11.5px]">{actionDesc}</p>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
             </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-[13px]">
-                <thead>
-                  <tr className="border-b border-clinicalBorder/80 text-secondaryText font-bold">
-                    <th className="py-2.5">Staff Name</th>
-                    <th className="py-2.5">Email Address</th>
-                    <th className="py-2.5">System Role</th>
-                    <th className="py-2.5 text-right">Account Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-clinicalBg">
-                  {staffList.map((member) => (
-                    <tr key={member.id} className="hover:bg-clinicalBg/50 transition-colors">
-                      <td className="py-3.5 font-bold text-primaryNavy">
-                        {member.firstName} {member.lastName}
-                      </td>
-                      <td className="py-3.5 font-mono text-secondaryText">{member.email}</td>
-                      <td className="py-3.5 text-secondaryText font-bold">
-                        <span className="bg-[#EAF3F7] text-primaryNavy font-mono px-2 py-0.5 rounded text-[11px]">
-                          {member.role}
-                        </span>
-                      </td>
-                      <td className="py-3.5 text-right">
-                        <span className={`font-bold text-[11.5px] uppercase ${member.status === 'ACTIVE' ? 'text-success' : 'text-warning'}`}>
-                          {member.status}
-                        </span>
-                      </td>
+
+            {/* Active Clinic Staff directory list */}
+            <div className="bg-white border border-clinicalBorder rounded-lg p-5 shadow-sm">
+              <div className="flex justify-between items-center mb-4 border-b border-clinicalBg pb-3">
+                <h3 className="text-[13px] font-bold text-primaryNavy uppercase tracking-wider">Clinic Staff Members</h3>
+                <Link to="/dashboard/staff" className="text-medicalBlue hover:underline text-[12px] font-bold">
+                  Manage Staff Directory
+                </Link>
+              </div>
+
+              {staffList.length === 0 ? (
+                <div className="py-8 text-center text-secondaryText text-[13px]">
+                  No staff members registered in this facility.
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-[13px]">
+                    <thead>
+                      <tr className="border-b border-clinicalBorder/80 text-secondaryText font-bold">
+                        <th className="py-2.5">Staff Name</th>
+                        <th className="py-2.5">Email</th>
+                        <th className="py-2.5">System Role</th>
+                        <th className="py-2.5 text-right">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-clinicalBg">
+                      {staffList.map((member) => (
+                        <tr key={member.id} className="hover:bg-clinicalBg/50 transition-colors">
+                          <td className="py-3 font-bold text-primaryNavy">
+                            {member.firstName} {member.lastName}
+                          </td>
+                          <td className="py-3 font-mono text-secondaryText text-[12px]">{member.email}</td>
+                          <td className="py-3 text-secondaryText font-bold">
+                            <span className="bg-[#EAF3F7] text-primaryNavy font-mono px-2 py-0.5 rounded text-[10px]">
+                              {member.role === 'HOSPITAL_ADMIN' ? 'ADMIN' : member.role}
+                            </span>
+                          </td>
+                          <td className="py-3 text-right">
+                            <span className={`font-bold text-[10.5px] uppercase ${member.status === 'ACTIVE' ? 'text-success' : 'text-warning'}`}>
+                              {member.status}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+
+          </div>
+        ) : (
+          /* Active Hospital Staff directory list */
+          <div className="bg-white border border-clinicalBorder rounded-lg p-5 shadow-sm">
+            <div className="flex justify-between items-center mb-4 border-b border-clinicalBg pb-3">
+              <h3 className="text-[13px] font-bold text-primaryNavy uppercase tracking-wider">Hospital Staff Members</h3>
+              <Link to="/dashboard/staff" className="text-medicalBlue hover:underline text-[12px] font-bold">
+                Manage Staff Directory
+              </Link>
+            </div>
+
+            {staffList.length === 0 ? (
+              <div className="py-8 text-center text-secondaryText text-[13px]">
+                No staff members registered in this facility.
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-[13px]">
+                  <thead>
+                    <tr className="border-b border-clinicalBorder/80 text-secondaryText font-bold">
+                      <th className="py-2.5">Staff Name</th>
+                      <th className="py-2.5">Email Address</th>
+                      <th className="py-2.5">System Role</th>
+                      <th className="py-2.5 text-right">Account Status</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
+                  </thead>
+                  <tbody className="divide-y divide-clinicalBg">
+                    {staffList.map((member) => (
+                      <tr key={member.id} className="hover:bg-clinicalBg/50 transition-colors">
+                        <td className="py-3.5 font-bold text-primaryNavy">
+                          {member.firstName} {member.lastName}
+                        </td>
+                        <td className="py-3.5 font-mono text-secondaryText">{member.email}</td>
+                        <td className="py-3.5 text-secondaryText font-bold">
+                          <span className="bg-[#EAF3F7] text-primaryNavy font-mono px-2 py-0.5 rounded text-[11px]">
+                            {member.role}
+                          </span>
+                        </td>
+                        <td className="py-3.5 text-right">
+                          <span className={`font-bold text-[11.5px] uppercase ${member.status === 'ACTIVE' ? 'text-success' : 'text-warning'}`}>
+                            {member.status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
 
       </div>
     )

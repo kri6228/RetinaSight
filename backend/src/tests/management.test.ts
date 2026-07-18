@@ -210,15 +210,17 @@ describe('Management & Isolation Phase 4 Tests', () => {
 
     it('5. DOCTOR cannot access staff management routes', async () => {
       const res = await request(app)
-        .get('/api/v1/staff')
-        .set('Authorization', `Bearer ${doctorAToken}`);
+        .post('/api/v1/staff')
+        .set('Authorization', `Bearer ${doctorAToken}`)
+        .send({ firstName: 'Hack', lastName: 'Doc', email: 'hack@test.local', password: 'Password123!', role: 'DOCTOR' });
       expect(res.status).toBe(403);
     });
 
     it('6. LAB_ASSISTANT cannot access staff management routes', async () => {
       const res = await request(app)
-        .get('/api/v1/staff')
-        .set('Authorization', `Bearer ${labAToken}`);
+        .post('/api/v1/staff')
+        .set('Authorization', `Bearer ${labAToken}`)
+        .send({ firstName: 'Hack', lastName: 'Lab', email: 'hack@test.local', password: 'Password123!', role: 'LAB_ASSISTANT' });
       expect(res.status).toBe(403);
     });
   });
@@ -248,6 +250,7 @@ describe('Management & Isolation Phase 4 Tests', () => {
       expect(res.status).toBe(201);
       expect(res.body.data.organization.type).toBe('CLINIC');
       // Cleanup this extra organization immediately
+      await prisma.auditLog.deleteMany({ where: { organizationId: res.body.data.organization.id } });
       await prisma.organization.delete({ where: { id: res.body.data.organization.id } });
     });
 
@@ -361,6 +364,9 @@ describe('Management & Isolation Phase 4 Tests', () => {
     // Cleanup created organization
     afterAll(async () => {
       if (createdOrgId) {
+        await prisma.auditLog.deleteMany({
+          where: { organizationId: createdOrgId },
+        });
         await prisma.organization.deleteMany({
           where: { id: createdOrgId },
         });

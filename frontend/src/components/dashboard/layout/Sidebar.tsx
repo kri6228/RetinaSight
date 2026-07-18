@@ -33,12 +33,14 @@ export default function Sidebar({
   const navigate = useNavigate()
   const [role, setRole] = useState<'DOCTOR' | 'LAB_ASSISTANT' | 'HOSPITAL_ADMIN' | 'SUPER_ADMIN'>('HOSPITAL_ADMIN')
   const [name, setName] = useState('Dr. Sarah Jenkins')
+  const [orgType, setOrgType] = useState<string | null>(null)
 
   const handleLogout = () => {
     localStorage.removeItem('retinasight_token')
     localStorage.removeItem('retinasight_role')
     localStorage.removeItem('retinasight_name')
     localStorage.removeItem('retinasight_org_status')
+    localStorage.removeItem('retinasight_org_type')
     localStorage.removeItem('retinasight_pending_org')
     navigate('/authentication?mode=login')
   }
@@ -47,25 +49,30 @@ export default function Sidebar({
   useEffect(() => {
     const storedRole = localStorage.getItem('retinasight_role') as any
     const storedName = localStorage.getItem('retinasight_name')
+    const storedOrgType = localStorage.getItem('retinasight_org_type')
     if (storedRole) setRole(storedRole)
     if (storedName) setName(storedName)
+    if (storedOrgType) setOrgType(storedOrgType)
 
     const interval = setInterval(() => {
       const liveRole = localStorage.getItem('retinasight_role') as any
       const liveName = localStorage.getItem('retinasight_name')
+      const liveOrgType = localStorage.getItem('retinasight_org_type')
       if (liveRole && liveRole !== role) setRole(liveRole)
       if (liveName && liveName !== name) setName(liveName)
+      if (liveOrgType && liveOrgType !== orgType) setOrgType(liveOrgType)
     }, 1000)
 
     return () => clearInterval(interval)
-  }, [role, name])
+  }, [role, name, orgType])
 
   const mainLinks: { name: string; path: string; icon: React.ReactNode }[] = [
     { name: 'Overview', path: '/dashboard', icon: <LayoutDashboard className="w-5 h-5" /> },
     { name: 'Patients', path: '/dashboard/patients', icon: <Users className="w-5 h-5" /> }
   ]
 
-  if (role !== 'HOSPITAL_ADMIN') {
+  const isClinicReceptionist = role === 'LAB_ASSISTANT' && orgType === 'CLINIC';
+  if (role !== 'HOSPITAL_ADMIN' && !isClinicReceptionist) {
     mainLinks.push(
       { name: 'New Screening', path: '/dashboard/new-screening', icon: <FilePlus className="w-5 h-5" /> },
       { name: 'Screening History', path: '/dashboard/history', icon: <History className="w-5 h-5" /> },
@@ -75,7 +82,11 @@ export default function Sidebar({
 
   const adminLinks = [
     { name: 'Staff Management', path: '/dashboard/staff', icon: <Users className="w-5 h-5" /> },
-    { name: 'Organization Settings', path: '/dashboard/settings', icon: <Settings className="w-5 h-5" /> }
+    {
+      name: orgType === 'CLINIC' ? 'Clinic Settings' : 'Organization Settings',
+      path: '/dashboard/settings',
+      icon: <Settings className="w-5 h-5" />
+    }
   ]
 
   const superLinks = [
@@ -163,7 +174,7 @@ export default function Sidebar({
             <div>
               {!collapsed && (
                 <span className="text-[10px] font-bold text-paleBlue/30 uppercase tracking-widest px-6 block mb-2">
-                  Clinical Workspace
+                  {orgType === 'CLINIC' ? 'Clinic Workspace' : 'Clinical Workspace'}
                 </span>
               )}
               {renderNavLinks(mainLinks)}
@@ -173,7 +184,7 @@ export default function Sidebar({
               <div>
                 {!collapsed && (
                   <span className="text-[10px] font-bold text-paleBlue/30 uppercase tracking-widest px-6 block mb-2">
-                    Administration
+                    {orgType === 'CLINIC' ? 'Clinic Administration' : 'Administration'}
                   </span>
                 )}
                 {renderNavLinks(adminLinks)}
@@ -205,7 +216,13 @@ export default function Sidebar({
               <div className="text-left overflow-hidden">
                 <h5 className="text-[12px] font-bold text-white truncate leading-tight">{name}</h5>
                 <span className="text-[9.5px] text-paleBlue/40 block mt-0.5 truncate uppercase tracking-wider font-semibold font-mono">
-                  {role === 'SUPER_ADMIN' ? 'Super Admin' : role === 'HOSPITAL_ADMIN' ? 'Hospital Admin' : role === 'LAB_ASSISTANT' ? 'Lab Assistant' : 'Doctor'}
+                  {role === 'SUPER_ADMIN'
+                    ? 'Super Admin'
+                    : role === 'HOSPITAL_ADMIN'
+                    ? (orgType === 'CLINIC' ? 'Clinic Admin' : 'Hospital Admin')
+                    : role === 'LAB_ASSISTANT'
+                    ? 'Lab Assistant'
+                    : 'Doctor'}
                 </span>
               </div>
             )}

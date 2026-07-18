@@ -41,12 +41,12 @@ describe('AI Inference Prediction Phase 7 Integration Tests', () => {
 
     // 1. Create Organizations
     const orgA = await prisma.organization.create({
-      data: { name: 'Hospital Org A', type: 'HOSPITAL' },
+      data: { name: 'Hospital Org A', type: 'HOSPITAL', status: 'ACTIVE' },
     });
     orgAId = orgA.id;
 
     const orgB = await prisma.organization.create({
-      data: { name: 'Clinic Org B', type: 'CLINIC' },
+      data: { name: 'Clinic Org B', type: 'CLINIC', status: 'ACTIVE' },
     });
     orgBId = orgB.id;
 

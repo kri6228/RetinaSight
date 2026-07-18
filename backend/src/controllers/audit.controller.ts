@@ -26,10 +26,13 @@ export const getAuditLogs = async (
     }
 
     const { page, limit, search } = parseResult.data;
+    const organizationId = req.user?.role === 'SUPER_ADMIN' ? undefined : (req.user?.organizationId || null);
+
     const result = await auditService.listAuditLogs({
       search,
       page,
       limit,
+      organizationId,
     });
 
     res.status(200).json({

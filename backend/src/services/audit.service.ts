@@ -38,11 +38,16 @@ export const listAuditLogs = async (params: {
   search?: string;
   page: number;
   limit: number;
+  organizationId?: string | null;
 }) => {
-  const { search, page, limit } = params;
+  const { search, page, limit, organizationId } = params;
   const skip = (page - 1) * limit;
 
   const where: any = {};
+
+  if (organizationId) {
+    where.organizationId = organizationId;
+  }
 
   if (search) {
     where.OR = [

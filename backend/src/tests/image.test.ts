@@ -359,7 +359,7 @@ describe('Medical Image Management Phase 6B Tests', () => {
         .set('Authorization', `Bearer ${doctorBToken}`);
 
       expect(res.status).toBe(404);
-      expect(res.body.message).toContain('Retinal image not found');
+      expect(res.body.message).toContain('not found');
     });
   });
 

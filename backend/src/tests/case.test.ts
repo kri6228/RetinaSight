@@ -17,6 +17,7 @@ describe('Case Management Phase 6A Tests', () => {
   // Tokens
   let superAdminToken = '';
   let hospitalAdminAToken = '';
+  let clinicAdminToken = '';
   let doctorAToken = '';
   let doctorA2Token = '';
   let doctorBToken = '';
@@ -247,10 +248,10 @@ describe('Case Management Phase 6A Tests', () => {
     });
 
     it('3. DOCTOR and LAB_ASSISTANT can create cases (201)', async () => {
-      // Doctor A creates a case with no doctor assigned -> status PENDING
+      // Lab Assistant A creates a case with no doctor assigned -> status PENDING
       const res1 = await request(app)
         .post('/api/v1/cases')
-        .set('Authorization', `Bearer ${doctorAToken}`)
+        .set('Authorization', `Bearer ${labAssistantAToken}`)
         .send({
           patientId: patientAId,
           clinicalReason: 'Routine retinopathy checkup',
@@ -262,6 +263,20 @@ describe('Case Management Phase 6A Tests', () => {
       expect(res1.body.data.case.status).toBe('PENDING');
       expect(res1.body.data.case.assignedDoctorId).toBeNull();
       caseA1Id = res1.body.data.case.id;
+
+      // Doctor A creates a case with no doctor assigned -> status ASSIGNED (due to auto-assignment)
+      const resDoc = await request(app)
+        .post('/api/v1/cases')
+        .set('Authorization', `Bearer ${doctorAToken}`)
+        .send({
+          patientId: patientAId,
+          clinicalReason: 'Routine checkup by Doc',
+        });
+      expect(resDoc.status).toBe(201);
+      expect(resDoc.body.data.case.status).toBe('ASSIGNED');
+      expect(resDoc.body.data.case.assignedDoctorId).toBe(doctorAId);
+      // Clean up temporary auto-assigned case to keep the case count at exactly 2
+      await prisma.patientCase.delete({ where: { id: resDoc.body.data.case.id } });
 
       // Lab Assistant A creates a case with Doctor A assigned -> status ASSIGNED
       const res2 = await request(app)

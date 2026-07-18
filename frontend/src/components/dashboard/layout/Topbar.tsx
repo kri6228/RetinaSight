@@ -15,6 +15,24 @@ export default function Topbar({ setMobileOpen }: TopbarProps) {
   const [showResults, setShowResults] = useState(false)
   const searchRef = useRef<HTMLDivElement>(null)
 
+  const [orgType, setOrgType] = useState<string | null>(null)
+  const [role, setRole] = useState<string | null>(null)
+  const [originalRole, setOriginalRole] = useState<string | null>(null)
+
+  useEffect(() => {
+    setOrgType(localStorage.getItem('retinasight_org_type'))
+    setRole(localStorage.getItem('retinasight_role'))
+    setOriginalRole(localStorage.getItem('retinasight_original_role'))
+
+    const interval = setInterval(() => {
+      setOrgType(localStorage.getItem('retinasight_org_type'))
+      setRole(localStorage.getItem('retinasight_role'))
+      setOriginalRole(localStorage.getItem('retinasight_original_role'))
+    }, 1000)
+
+    return () => clearInterval(interval)
+  }, [])
+
   // Path mapping for breadcrumbs
   const getBreadcrumbs = () => {
     const paths = location.pathname.split('/').filter(Boolean)
@@ -168,6 +186,74 @@ export default function Topbar({ setMobileOpen }: TopbarProps) {
 
         {/* Action Controls */}
         <div className="flex items-center gap-1.5 text-secondaryText/70">
+          {orgType === 'CLINIC' && (
+            <div className="flex items-center bg-[#EAF3F7] border border-[#CEDDE3] rounded-full p-0.5 select-none shrink-0 mr-2 shadow-sm">
+              {(originalRole || (role === 'LAB_ASSISTANT' ? 'LAB_ASSISTANT' : role === 'DOCTOR' ? 'DOCTOR' : 'HOSPITAL_ADMIN')) === 'LAB_ASSISTANT' ? (
+                <>
+                  <button
+                    onClick={() => {
+                      localStorage.setItem('retinasight_role', 'LAB_ASSISTANT')
+                      setRole('LAB_ASSISTANT')
+                      navigate('/dashboard')
+                    }}
+                    className={`px-3 h-6 rounded-full text-[10px] font-bold tracking-tight transition-all duration-200 select-none focus:outline-none ${
+                      role === 'LAB_ASSISTANT'
+                        ? 'bg-[#238B8E] text-white shadow-sm'
+                        : 'text-[#2878A5] hover:bg-white/60'
+                    }`}
+                  >
+                    Receptionist
+                  </button>
+                  <button
+                    onClick={() => {
+                      localStorage.setItem('retinasight_role', 'HOSPITAL_ADMIN')
+                      setRole('HOSPITAL_ADMIN')
+                      navigate('/dashboard')
+                    }}
+                    className={`px-3 h-6 rounded-full text-[10px] font-bold tracking-tight transition-all duration-200 select-none focus:outline-none ${
+                      role === 'HOSPITAL_ADMIN'
+                        ? 'bg-[#238B8E] text-white shadow-sm'
+                        : 'text-[#2878A5] hover:bg-white/60'
+                    }`}
+                  >
+                    Clinic Admin
+                  </button>
+                </>
+              ) : (originalRole || (role === 'LAB_ASSISTANT' ? 'LAB_ASSISTANT' : role === 'DOCTOR' ? 'DOCTOR' : 'HOSPITAL_ADMIN')) === 'HOSPITAL_ADMIN' ? (
+                <>
+                  <button
+                    onClick={() => {
+                      localStorage.setItem('retinasight_role', 'HOSPITAL_ADMIN')
+                      setRole('HOSPITAL_ADMIN')
+                      navigate('/dashboard')
+                    }}
+                    className={`px-3 h-6 rounded-full text-[10px] font-bold tracking-tight transition-all duration-200 select-none focus:outline-none ${
+                      role === 'HOSPITAL_ADMIN'
+                        ? 'bg-[#238B8E] text-white shadow-sm'
+                        : 'text-[#2878A5] hover:bg-white/60'
+                    }`}
+                  >
+                    Clinic Admin
+                  </button>
+                  <button
+                    onClick={() => {
+                      localStorage.setItem('retinasight_role', 'DOCTOR')
+                      setRole('DOCTOR')
+                      navigate('/dashboard')
+                    }}
+                    className={`px-3 h-6 rounded-full text-[10px] font-bold tracking-tight transition-all duration-200 select-none focus:outline-none ${
+                      role === 'DOCTOR'
+                        ? 'bg-[#238B8E] text-white shadow-sm'
+                        : 'text-[#2878A5] hover:bg-white/60'
+                    }`}
+                  >
+                    Doctor
+                  </button>
+                </>
+              ) : null}
+            </div>
+          )}
+
           <button className="p-1.5 hover:bg-[#EAF3F7] hover:text-primaryNavy rounded transition-colors relative" title="Notifications">
             <Bell className="w-4.5 h-4.5" />
             <span className="absolute top-1 right-1 w-1.5 h-1.5 bg-[#B75454] rounded-full" />

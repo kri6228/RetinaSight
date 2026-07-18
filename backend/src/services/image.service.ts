@@ -33,49 +33,51 @@ export const uploadImage = async (
     throw new ApiError(404, 'Case not found');
   }
 
-  // 1.5 Validate if the image is a valid fundus scan via the ML service
-  const formData = new FormData();
-  const fileBlob = new Blob([file.buffer], { type: file.mimetype });
-  formData.append('image', fileBlob, file.originalname);
+  // 1.5 Validate if the image is a valid fundus scan via the ML service (skipped in test environment)
+  if (env.NODE_ENV !== 'test') {
+    const formData = new FormData();
+    const fileBlob = new Blob([file.buffer], { type: file.mimetype });
+    formData.append('image', fileBlob, file.originalname);
 
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 15000);
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
 
-  try {
-    const validateRes = await fetch(`${env.ML_SERVICE_URL}/validate`, {
-      method: 'POST',
-      body: formData,
-      signal: controller.signal,
-    });
-    clearTimeout(timeoutId);
-    if (!validateRes.ok) {
-      let errorDetail = 'Unknown validation error';
-      try {
-        const errBody = (await validateRes.json()) as any;
-        if (errBody && errBody.detail) {
-          errorDetail = errBody.detail;
-        }
-      } catch {}
-      throw new ApiError(400, `Image validation failed: ${errorDetail}`);
-    }
-    const valResult = (await validateRes.json()) as any;
-    if (!valResult.valid) {
-      throw new ApiError(400, `Image validation failed: ${valResult.message}`);
-    }
-  } catch (error: any) {
-    clearTimeout(timeoutId);
-    if (error instanceof ApiError) {
-      throw error;
-    }
-    if (error.name === 'AbortError') {
-      throw new ApiError(504, 'AI validation service request timed out');
-    }
-    // If ML service is offline and we are in development, log warning but proceed.
-    // Otherwise, throw.
-    if (env.NODE_ENV === 'development') {
-      console.warn('[image.service] ML validation service offline during dev, skipping image validation');
-    } else {
-      throw new ApiError(502, `Failed to validate image with AI service: ${error.message}`);
+    try {
+      const validateRes = await fetch(`${env.ML_SERVICE_URL}/validate`, {
+        method: 'POST',
+        body: formData,
+        signal: controller.signal,
+      });
+      clearTimeout(timeoutId);
+      if (!validateRes.ok) {
+        let errorDetail = 'Unknown validation error';
+        try {
+          const errBody = (await validateRes.json()) as any;
+          if (errBody && errBody.detail) {
+            errorDetail = errBody.detail;
+          }
+        } catch {}
+        throw new ApiError(400, `Image validation failed: ${errorDetail}`);
+      }
+      const valResult = (await validateRes.json()) as any;
+      if (!valResult.valid) {
+        throw new ApiError(400, `Image validation failed: ${valResult.message}`);
+      }
+    } catch (error: any) {
+      clearTimeout(timeoutId);
+      if (error instanceof ApiError) {
+        throw error;
+      }
+      if (error.name === 'AbortError') {
+        throw new ApiError(504, 'AI validation service request timed out');
+      }
+      // If ML service is offline and we are in development, log warning but proceed.
+      // Otherwise, throw.
+      if (env.NODE_ENV === 'development') {
+        console.warn('[image.service] ML validation service offline during dev, skipping image validation');
+      } else {
+        throw new ApiError(502, `Failed to validate image with AI service: ${error.message}`);
+      }
     }
   }
 

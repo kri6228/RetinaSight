@@ -84,6 +84,7 @@ export const loginUser = async (input: LoginInput): Promise<LoginResult> => {
       role: user.role,
       status: user.status,
       organizationId: user.organizationId,
+      organizationType: user.organization?.type || null,
       organizationStatus: user.organization?.status || null,
     },
   };
@@ -151,6 +152,7 @@ export const registerOrgWithAdmin = async (
         role: user.role,
         status: user.status,
         organizationId: user.organizationId,
+        organizationType: org.type,
         organizationStatus: org.status,
       },
     };

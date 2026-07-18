@@ -1,8 +1,9 @@
-import { UserRole, UserStatus } from '../generated/prisma/client';
+import { UserRole, UserStatus, OrganizationType } from '../generated/prisma/client';
 
 export interface SafeUser {
   id: string;
   organizationId: string | null;
+  organizationType: OrganizationType | null;
   firstName: string;
   lastName: string;
   email: string;

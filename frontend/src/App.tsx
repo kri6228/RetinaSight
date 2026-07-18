@@ -70,6 +70,12 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
             localStorage.removeItem('retinasight_org_status')
           }
 
+          if (user.organizationType) {
+            localStorage.setItem('retinasight_org_type', user.organizationType)
+          } else {
+            localStorage.removeItem('retinasight_org_type')
+          }
+
           setVerifiedToken(currentToken)
 
           if (path === '/authentication') {
@@ -102,6 +108,7 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
         localStorage.removeItem('retinasight_role')
         localStorage.removeItem('retinasight_name')
         localStorage.removeItem('retinasight_org_status')
+        localStorage.removeItem('retinasight_org_type')
         setVerifiedToken(null)
         if (!isPublicPath) {
           navigate('/authentication?mode=login', { replace: true })

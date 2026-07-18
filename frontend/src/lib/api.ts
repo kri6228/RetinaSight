@@ -28,6 +28,7 @@ export interface LoginResponse {
       organizationId?: string
       status: string
       organizationStatus: string | null
+      organizationType?: 'HOSPITAL' | 'CLINIC' | null
     }
   }
 }
@@ -76,10 +77,16 @@ export const api = {
         localStorage.setItem('retinasight_token', token)
       }
       localStorage.setItem('retinasight_role', result.data.user.role)
+      localStorage.setItem('retinasight_original_role', result.data.user.role)
       localStorage.setItem(
         'retinasight_name',
         `${result.data.user.firstName} ${result.data.user.lastName}`
       )
+      if (result.data.user.organizationType) {
+        localStorage.setItem('retinasight_org_type', result.data.user.organizationType)
+      } else {
+        localStorage.removeItem('retinasight_org_type')
+      }
     }
     return result
   },
@@ -158,10 +165,16 @@ export const api = {
         localStorage.setItem('retinasight_token', token)
       }
       localStorage.setItem('retinasight_role', result.data.user.role)
+      localStorage.setItem('retinasight_original_role', result.data.user.role)
       localStorage.setItem(
         'retinasight_name',
         `${result.data.user.firstName} ${result.data.user.lastName}`
       )
+      if (result.data.user.organizationType) {
+        localStorage.setItem('retinasight_org_type', result.data.user.organizationType)
+      } else {
+        localStorage.removeItem('retinasight_org_type')
+      }
     }
     return result
   },
@@ -180,10 +193,16 @@ export const api = {
     }
     if (result.success && result.data) {
       localStorage.setItem('retinasight_role', result.data.user.role)
+      localStorage.setItem('retinasight_original_role', result.data.user.role)
       localStorage.setItem(
         'retinasight_name',
         `${result.data.user.firstName} ${result.data.user.lastName}`
       )
+      if (result.data.user.organizationType) {
+        localStorage.setItem('retinasight_org_type', result.data.user.organizationType)
+      } else {
+        localStorage.removeItem('retinasight_org_type')
+      }
     }
     return result
   },
