@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Search, UserPlus, X, ShieldAlert, Check, Ban, AlertTriangle, Link as LinkIcon, Copy, Loader2, KeyRound } from 'lucide-react'
+import { Search, UserPlus, X, ShieldAlert, Check, Ban, AlertTriangle, Copy, Loader2, KeyRound } from 'lucide-react'
 import { api } from '../../lib/api'
 
 interface Staff {

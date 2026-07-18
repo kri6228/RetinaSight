@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Clock, CheckCircle2, ArrowLeft, ArrowRight, ShieldCheck, MailOpen, AlertTriangle, LogOut } from 'lucide-react'
+import { Clock, CheckCircle2, ArrowRight, ShieldCheck, MailOpen, AlertTriangle, LogOut } from 'lucide-react'
 import AuthVisual from '../components/authentication/AuthVisual'
 import AuthFooter from '../components/authentication/AuthFooter'
 import logo from '../assets/logo.png'

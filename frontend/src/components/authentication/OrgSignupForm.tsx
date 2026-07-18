@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { User, Mail, Building2, Phone, MapPin, CheckCircle2, ChevronRight, ChevronLeft, Loader2, Award, ClipboardCheck } from 'lucide-react'
+import { Mail, Building2, Phone, MapPin, ChevronRight, ChevronLeft, Loader2, Award, ClipboardCheck } from 'lucide-react'
 import PasswordField from './PasswordField'
 import { api } from '../../lib/api'
 
